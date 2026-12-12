@@ -4,6 +4,7 @@ import OQueVemASeguir from '../components/OQueVemASeguir.astro';
 import { meta, agenda, iniciativas as indice } from '../lib/dados.js';
 import { ESTADO_FILTRO, fmtData, consulta, diaPt } from '../lib/etiquetas.js';
 import { LUGARES } from '../lib/estatisticas.js';
+import indiceCompacto from '../data/indice.json';
 const partidos = meta.partidos;
 const contagem = (k) => indice.filter((x) => (x.decisao ?? 'em_curso') === k).length;
 const PLURAL = { em_curso: 'Em curso', aprovada: 'Aprovadas', rejeitada: 'Rejeitadas', retirada: 'Retiradas', prejudicada: 'Prejudicadas' };
@@ -41,6 +42,25 @@ const diasAgenda = agenda.disponivel ? (agenda.dias ?? []).filter((x) => x.dia >
 const emBreve = diasAgenda.slice(0, 3), MAX_AG = 4;
 const proxPorId = {};
 for (const d of diasAgenda) for (const i of d.iniciativas) if (!proxPorId[i.id]) proxPorId[i.id] = d.votacoes ? `${d.dia}|v` : d.dia;
+// Primeira página da lista já no HTML (mesma ordem e mesma estrutura que public/lista.js monta no estado inicial): a altura da página é exata desde o primeiro desenho e a barra de deslocamento não muda quando a lista chega.
+const ROT_ESTADO = { entrada: 'Entrada', admitida: 'Admitida', em_comissao: 'Em comissão', debate: 'Em debate', votada_generalidade: 'Aprovada na generalidade, ainda em processo', votada_final: 'Votada', publicada: 'Publicada', encerrada: 'Encerrada' };
+const DEC_ESTADO = { aprovada: 'Aprovada', rejeitada: 'Rejeitada', retirada: 'Retirada', prejudicada: 'Prejudicada' };
+const ETAPAS_NOMES = ['Entrada', 'Comissão', 'Debate', 'Votação', 'Fim do processo'];
+const ETAPA_DO_MARCO = { entrada: 0, admitida: 0, em_comissao: 1, debate: 2, votada_generalidade: 3, votada_final: 3, publicada: 4, encerrada: 4 };
+const dataLi = (x) => (x ? x.split('-').reverse().join('/') : '');
+const estadoLi = (r) => (r.d ? (r.d === 'aprovada' && r.m === 'publicada' ? 'Aprovada e publicada' : DEC_ESTADO[r.d]) : (ROT_ESTADO[r.m] || 'Em curso'));
+const primeiraPagina = [...indiceCompacto].sort((x, y) => (y.u || '').localeCompare(x.u || '', 'pt')).slice(0, 10).map((r) => {
+  const ea = ETAPA_DO_MARCO[r.m], ag = proxPorId[r.id];
+  return {
+    r, ea, estado: estadoLi(r),
+    etapas: ea === undefined ? null : ETAPAS_NOMES.map((nome, i) => {
+      const d = r.et && r.et[i], fim = i === 4 && (r.d === 'aprovada' || r.d === 'rejeitada');
+      return { cls: (i < ea ? 'feita' : i === ea ? 'atual' : '') + (fim ? ' fim' : ''), tip: `${nome} · ${d ? dataLi(d) : i > ea ? 'sem registo oficial' : 'sem registo'}`, txt: fim ? (r.d === 'aprovada' ? '✓' : '✕') : '' };
+    }),
+    prox: 'Próximo evento: ' + (r.d ? 'processo concluído' : ag ? 'Plenário a ' + dataLi(ag.split('|')[0]) + (ag.indexOf('|v') > 0 ? ' (dia com votações)' : '') : 'sem data na agenda oficial'),
+  };
+});
+const resumoInicial = `A mostrar 1–${Math.min(10, indiceCompacto.length)} de ${indiceCompacto.length.toLocaleString('pt-PT')} propostas`;
 const NUMEROS = [[indice.length, 'propostas na XVII Legislatura'], [novas30, 'entradas nos últimos 30 dias'], [mov7, 'com movimento nos últimos 7 dias'], [decididas30, 'encerradas nos últimos 30 dias']];
 ---
 <Base titulo="">
@@ -111,14 +131,14 @@ const NUMEROS = [[indice.length, 'propostas na XVII Legislatura'], [novas30, 'en
     <ul class="ativos" id="ativos" aria-label="Filtros ativos" hidden></ul>
 
     <div class="barra">
-      <p id="resumo" role="status" aria-live="polite" class="mut pequeno" tabindex="-1">A carregar propostas…</p>
+      <p id="resumo" role="status" aria-live="polite" class="mut pequeno" tabindex="-1">{resumoInicial}</p>
       <div class="barra-dir">
         <button type="button" id="f-limpar" class="pequeno" hidden>Limpar filtros</button>
         <label class="pp">Ordenar<select id="f-ordem"><option value="u">Última atualização</option><option value="e">Data de entrada</option></select></label>
         <label class="pp">Por página<select id="f-pp"><option>10</option><option>20</option><option>30</option></select></label>
       </div>
     </div>
-    <ol id="lista" class="lista"></ol>
+    <ol id="lista" class="lista" data-inicial>{primeiraPagina.map(({ r, ea, estado, etapas, prox }) => <li><div class="li-data"><span class="rot">Última fase</span><time>{dataLi(r.u)}</time></div><div class="li-topo"><span class={`selo ${r.d || 'em_curso'}`}>{estado}</span><span class="tipo">{r.t + ' ' + (r.n || '')}</span></div><h3><a href={`/p/${r.id}/`}>{r.ti.replace(/\s+/g, ' ').trim()}</a></h3>{etapas && <div class="et" aria-hidden="true">{etapas.map((e) => <span class={e.cls || undefined} data-tip={e.tip}>{e.txt}</span>)}<span class="et-rot"></span></div>}<p class="meta"><span class="m-prop">{'Proponentes: ' + (r.a.length ? r.a.join(', ') : 'não indicado')}</span><span class="m-ent">{'Entrada: ' + dataLi(r.e)}</span><span class="m-fase">{'Última fase: ' + dataLi(r.u)}</span>{r.c && <span class="m-com">{r.c}</span>}</p><p class="meta m-seg">{ea !== undefined && <span class="m-etapa">{'Etapa atual: ' + ETAPAS_NOMES[ea]}</span>}<span class="m-prox">{prox}</span></p></li>)}</ol>
     <nav class="pag" id="pag" aria-label="Páginas de propostas" hidden></nav>
     <noscript><p class="card">Para filtrar é necessário JavaScript. Sem ele, use a <a href="/sitemap.xml">lista completa de páginas</a>.</p></noscript>
   </section>
@@ -206,7 +226,7 @@ const NUMEROS = [[indice.length, 'propostas na XVII Legislatura'], [novas30, 'en
   details.mais > summary { display:inline-flex; gap:.5rem; padding:.3rem .9rem; border:1px solid var(--ctl); border-radius:6px; color:var(--fg); background:var(--card); } details.mais > summary::after { content:"▾"; content:"▾" / ""; color:var(--pri); } details.mais[open] > summary::after { content:"▴"; content:"▴" / ""; }
   .atalhos { display:flex; flex-wrap:wrap; gap:.5rem; } .atalhos button { border-radius:999px; padding:.4rem .9rem; }
   /* multisseleção: botão + painel de caixas de seleção */
-  .multi { position:relative; }
+  .multi { position:relative; } .multi:empty { min-height:44px; } /* o botão só é criado por JS: reserva a altura */
   .multi-btn { width:100%; display:flex; align-items:center; justify-content:space-between; gap:.5rem; text-align:left; }
   .multi-btn .val { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .multi-btn::after { content:""; flex:none; width:.5rem; height:.5rem; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translateY(-2px); }
@@ -252,8 +272,11 @@ const NUMEROS = [[indice.length, 'propostas na XVII Legislatura'], [novas30, 'en
   .meta .m-prop { color:var(--fg); }
   .pag { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.5rem; margin:.9rem 0; } .pag[hidden] { display:none; }
   /* a lista é montada depois de chegar o índice: enquanto está vazia, reserva o espaço de uma página (10 propostas), dos chips e da paginação, para a barra de deslocamento não mudar de tamanho quando a lista aparece */
-  #lista:empty { min-height:calc(10 * 16.5rem); } .chips:empty { min-height:44px; } #lista:empty + .pag[hidden] { display:flex; visibility:hidden; min-height:44px; }
+  #lista:empty { min-height:calc(10 * 16.5rem); } .chips:empty { min-height:44px; } #lista[data-inicial] + .pag[hidden], #lista:empty + .pag[hidden] { display:flex; visibility:hidden; min-height:44px; }
   @media (max-width: 40rem) { #lista:empty { min-height:calc(10 * 20.5rem); } .chips:empty { min-height:48px; } }
+  /* em ecrãs estreitos a paginação parte em 2 ou 3 linhas */
+  @media (max-width: 31rem) { #lista[data-inicial] + .pag[hidden], #lista:empty + .pag[hidden] { min-height:96px; } }
+  @media (max-width: 20.5rem) { #lista[data-inicial] + .pag[hidden], #lista:empty + .pag[hidden] { min-height:148px; } }
   .pag button { min-width:44px; padding:.4rem .9rem; } .pag button:disabled { opacity:.45; cursor:default; } .pag .atual { padding:0 .5rem; color:var(--mut); }
   #resumo:focus { outline:none; }
   @media (max-width: 40rem) { .numeros { margin:.5rem -16px .7rem; scroll-padding:0 16px; } .car { margin-bottom:.4rem; } .hero h1 { margin:.2rem 0 .4rem; } .barra { gap:.3rem; } .barra-dir { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:.5rem; } label.pp { flex-direction:column; align-items:stretch; gap:.15rem; } label.pp select { width:100%; } #f-limpar { grid-column:1/-1; } .chips { margin-top:.4rem; } .grelha { gap:.4rem; } }
