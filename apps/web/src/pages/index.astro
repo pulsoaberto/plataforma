@@ -136,6 +136,8 @@ const NUMEROS = [[indice.length, 'propostas na XVII Legislatura'], [novas30, 'en
   <script is:inline src="/lista.js" defer></script>
 </Base>
 <style is:global>
+  /* enquanto a página ainda está a chegar (cabeçalho já desenhado, faixa de abertura ainda não), o fundo tem a cor da faixa e não o da página: sem bloco escuro a piscar */
+  body { background:#0c2a2e; } main#conteudo { background:var(--bg); }
   /* faixa escura do topo da página inicial (a mesma nos dois temas) */
   .hero-faixa { background:#0c2a2e; color:#fff; border-bottom:1px solid rgba(255,255,255,.1); overflow:hidden; }
   .hero { display:grid; gap:.2rem 2rem; padding-top:1.1rem; padding-bottom:.5rem; }

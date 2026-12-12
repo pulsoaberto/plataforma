@@ -59,7 +59,7 @@ const grupos = [
     :root[data-theme="dark"] { --bg:#14191b; --fg:#eaeeef; --mut:#a9b4b8; --card:#1c2326; --bd:#33403f; --ctl:#7d8a8e; --sel:#1f3235; --pri:#4cc2c9; --pri-fg:#06292b; --warn:#f0b866; --ok:#6fd194; --bad:#f08a8a; }
     :root[data-theme="dark"] .previa { color:#1b1200; }
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
+    html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; } /* a barra de deslocamento não faz a página saltar quando o documento cresce durante o carregamento */
     body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Inter Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-optical-sizing:auto; -webkit-font-smoothing:antialiased; min-height:100vh; display:flex; flex-direction:column; } main#conteudo { flex:1; }
     a { color: var(--pri); text-underline-offset: 2px; }
     a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
