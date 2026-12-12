@@ -242,6 +242,11 @@
       "versao": "0.48",
       "data": "2026-12-12",
       "resumo": "Refresh sem blocos a piscar: enquanto a página ainda está a chegar, o fundo da página inicial tem a cor da faixa de abertura (em vez do cinzento escuro) e a barra de deslocamento deixa de empurrar o conteúdo alguns píxeis quando aparece."
+    },
+    {
+      "versao": "0.49",
+      "data": "2026-12-12",
+      "resumo": "Texto do site mais estável ao abrir: enquanto o tipo de letra Inter ainda está a chegar, a página usa uma fonte de reserva com as mesmas medidas, por isso o texto da barra de aviso e do menu quase não muda de largura quando a Inter entra."
     }
   ],
   "textos": {

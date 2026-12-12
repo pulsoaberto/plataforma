@@ -52,6 +52,8 @@ const grupos = [
   <meta name="theme-color" content="#0b6e75" />
   <style is:global>
     @font-face { font-family:"Inter Variable"; font-style:normal; font-weight:100 900; font-display:swap; src:url(/fonts/inter-latin-wght.woff2) format("woff2-variations"), url(/fonts/inter-latin-wght.woff2) format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    /* fonte de reserva com as medidas da Inter: se a Inter chegar depois do primeiro desenho, o texto quase não muda de largura nem de altura */
+    @font-face { font-family:"Inter Reserva"; src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Liberation Sans"); size-adjust:107.4%; ascent-override:90.2%; descent-override:22.48%; line-gap-override:0%; }
     :root { color-scheme: light dark; --bg:#f7f6f2; --fg:#1d2326; --mut:#4f5a5f; --card:#fff; --bd:#d9d6cc; --ctl:#6f777a; --sel:#e3f0f0; --pri:#0b6e75; --pri-fg:#fff; --warn:#8a4b00; --ok:#1d6b3a; --bad:#9b2c2c; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14191b; --fg:#eaeeef; --mut:#a9b4b8; --card:#1c2326; --bd:#33403f; --ctl:#7d8a8e; --sel:#1f3235; --pri:#4cc2c9; --pri-fg:#06292b; --warn:#f0b866; --ok:#6fd194; --bad:#f08a8a; } }
     :root[data-theme="light"] { color-scheme: light; }
@@ -60,7 +62,7 @@ const grupos = [
     :root[data-theme="dark"] .previa { color:#1b1200; }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; } /* a barra de deslocamento não faz a página saltar quando o documento cresce durante o carregamento */
-    body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Inter Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-optical-sizing:auto; -webkit-font-smoothing:antialiased; min-height:100vh; display:flex; flex-direction:column; } main#conteudo { flex:1; }
+    body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Inter Variable","Inter Reserva",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-optical-sizing:auto; -webkit-font-smoothing:antialiased; min-height:100vh; display:flex; flex-direction:column; } main#conteudo { flex:1; }
     a { color: var(--pri); text-underline-offset: 2px; }
     a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
     .skip { position:absolute; left:-999px; top:0; background:var(--pri); color:var(--pri-fg); padding:.5rem 1rem; z-index:10; }
