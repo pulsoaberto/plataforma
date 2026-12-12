@@ -252,6 +252,11 @@
       "versao": "0.50",
       "data": "2026-12-12",
       "resumo": "Refresh a começar sempre no topo e sem transição entre páginas: se a página estivesse um pouco deslocada, o cabeçalho (que é fixo) ficava colado ao topo com a barra de aviso escondida e, ao recarregar, a barra «aparecia» e empurrava tudo para baixo alguns píxeis."
+    },
+    {
+      "versao": "0.51",
+      "data": "2026-12-12",
+      "resumo": "Página inicial mais estável ao abrir: enquanto a lista de propostas ainda está a chegar, a página reserva desde logo o espaço de uma página de resultados, por isso a barra de deslocamento deixa de mudar de tamanho de repente quando a lista aparece."
     }
   ],
   "textos": {

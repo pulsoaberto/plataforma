@@ -251,6 +251,9 @@ const NUMEROS = [[indice.length, 'propostas na XVII Legislatura'], [novas30, 'en
   .meta span + span::before { content:"·"; margin:0 .55rem; opacity:.7; }
   .meta .m-prop { color:var(--fg); }
   .pag { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.5rem; margin:.9rem 0; } .pag[hidden] { display:none; }
+  /* a lista é montada depois de chegar o índice: enquanto está vazia, reserva o espaço de uma página (10 propostas), dos chips e da paginação, para a barra de deslocamento não mudar de tamanho quando a lista aparece */
+  #lista:empty { min-height:calc(10 * 16.5rem); } .chips:empty { min-height:44px; } #lista:empty + .pag[hidden] { display:flex; visibility:hidden; min-height:44px; }
+  @media (max-width: 40rem) { #lista:empty { min-height:calc(10 * 20.5rem); } .chips:empty { min-height:48px; } }
   .pag button { min-width:44px; padding:.4rem .9rem; } .pag button:disabled { opacity:.45; cursor:default; } .pag .atual { padding:0 .5rem; color:var(--mut); }
   #resumo:focus { outline:none; }
   @media (max-width: 40rem) { .numeros { margin:.5rem -16px .7rem; scroll-padding:0 16px; } .car { margin-bottom:.4rem; } .hero h1 { margin:.2rem 0 .4rem; } .barra { gap:.3rem; } .barra-dir { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:.5rem; } label.pp { flex-direction:column; align-items:stretch; gap:.15rem; } label.pp select { width:100%; } #f-limpar { grid-column:1/-1; } .chips { margin-top:.4rem; } .grelha { gap:.4rem; } }
