@@ -30,7 +30,10 @@ const grupos = [
   <title>{completo}</title>
   <noscript><style>button.pesq, button.tema { display:none !important; }</style></noscript>
   <script is:inline>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-  <script is:inline>try{var n=performance.getEntriesByType('navigation')[0];if((n&&n.type==='reload')||document.referrer.indexOf(location.origin)!==0)document.documentElement.classList.add('intro');}catch(e){}</script>
+  <script is:inline>try{var n=performance.getEntriesByType('navigation')[0],rl=n&&n.type==='reload';if(rl||document.referrer.indexOf(location.origin)!==0)document.documentElement.classList.add('intro');
+/* refresh: começa sempre no topo (o cabeçalho é fixo e, com a página a meio, a barra de aviso ficaria escondida e depois «apareceria» a empurrar tudo) e sem transição entre páginas */
+if(rl)addEventListener('pagereveal',function(e){if(e.viewTransition)e.viewTransition.skipTransition();scrollTo(0,0)});
+addEventListener('pageswap',function(e){if(e.viewTransition&&e.activation&&e.activation.navigationType==='reload')e.viewTransition.skipTransition()})}catch(e){}</script>
   <meta name="description" content={descricao} />
   {!versao.publico && <meta name="robots" content="noindex, nofollow" />}
   <link rel="canonical" href={canonico} />
