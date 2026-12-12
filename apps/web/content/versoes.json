@@ -257,6 +257,11 @@
       "versao": "0.51",
       "data": "2026-12-12",
       "resumo": "Página inicial mais estável ao abrir: enquanto a lista de propostas ainda está a chegar, a página reserva desde logo o espaço de uma página de resultados, por isso a barra de deslocamento deixa de mudar de tamanho de repente quando a lista aparece."
+    },
+    {
+      "versao": "0.52",
+      "data": "2026-12-12",
+      "resumo": "A lista de propostas da página inicial passa a vir já no HTML (as 10 mais recentes), em vez de aparecer só depois de carregar o índice. A altura da página é exata desde o primeiro desenho e a barra de deslocamento deixa de mudar de tamanho; os filtros também reservam o seu espaço. A lista continua a ser atualizada pelo JavaScript quando se filtra ou muda de página."
     }
   ],
   "textos": {

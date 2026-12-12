@@ -213,7 +213,7 @@
       var vz = document.createElement('li'); vz.className = 'vazio';
       vz.innerHTML = '<p><strong>Sem resultados.</strong></p><p class="mut">Experimente «Limpar filtros», escolher «Todas» nos estados ou procurar por outra palavra.</p>'; frag.appendChild(vz);
     }
-    ul.innerHTML = ''; ul.appendChild(frag);
+    ul.innerHTML = ''; ul.appendChild(frag); ul.removeAttribute('data-inicial');
     var filtrado = L.length !== dados.length;
     el('resumo').textContent = invertido ? 'A data inicial é posterior à data final.'
       : L.length ? 'A mostrar ' + fmt(ini + 1) + '–' + fmt(fim) + ' de ' + fmt(L.length) + (filtrado ? ' filtradas · ' + fmt(dados.length) + ' no total' : ' propostas')
