@@ -36,7 +36,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     brevo('GET', `/smtp/statistics/aggregatedReport?startDate=${hoje}&endDate=${hoje}`, chave),
   ]);
   const v = avaliar(r30);
-  if (v.alerta) { console.error(`PARADO: devoluções/queixas nos últimos 30 dias (${v.resumo})`); out('enviados', 0); out('parado', 'true'); process.exit(1); }
+  if (v.alerta) { console.log(`PAUSADO por segurança: devoluções/queixas nos últimos 30 dias (${v.resumo}). Não enviou nada; a vigia mantém o alerta único.`); out('enviados', 0); out('parado', 'true'); out('resumo', v.resumo); process.exit(0); }
 
   let vagas = restantes(rhoje.requests);
   const enviados = [];
