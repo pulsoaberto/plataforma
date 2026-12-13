@@ -1,5 +1,18 @@
 {
-  "name": "@pulso/web", "version": "0.1.0", "private": true, "type": "module",
-  "scripts": { "dev": "astro dev", "build": "node scripts/prepare-textos.mjs && astro build && node scripts/check-dist.mjs", "test": "node --test test/*.test.js" },
-  "dependencies": { "astro": "5.1.1", "marked": "15.0.4" }
+  "name": "@pulso/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/prepare-textos.mjs && astro build && node scripts/check-dist.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "astro": "5.1.1",
+    "marked": "15.0.4"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
 }
