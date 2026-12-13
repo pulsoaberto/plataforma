@@ -2,7 +2,7 @@ name: aprovacao-comentarios
 # De hora a hora: passa os comentários escritos no Telegram para issues (etiqueta revisao-post). O post comentado fica em espera.
 on:
   schedule:
-    - cron: "41 * * * *"
+    - cron: "41 9 * * *" # rede de segurança diária; o Worker dispara ao receber comentário
   workflow_dispatch:
 permissions:
   contents: read
