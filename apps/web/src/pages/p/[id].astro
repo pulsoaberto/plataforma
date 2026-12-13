@@ -143,10 +143,11 @@ const grupos = v ? ['favor', 'contra', 'abstencao', 'ausente'].map((pos) => [pos
   .etapas .feita .bola, .etapas .atual .bola { background:var(--pri); border-color:var(--pri); }
   .etapas .atual .bola { box-shadow:0 0 0 3px var(--bg), 0 0 0 5px var(--pri); }
   .etapas .atual .nome { color:var(--fg); font-weight:700; }
-  .etapas li { min-width:0; } .etapas .dt, .etapas .nome { max-width:100%; overflow-wrap:anywhere; hyphens:auto; } .etapas .dt { font-size:.78rem; color:var(--mut); line-height:1.25; } .etapas .atual .dt { color:var(--fg); }
+  .etapas li { min-width:0; } .etapas .dt, .etapas .nome { max-width:100%; overflow-wrap:break-word; hyphens:none; } .etapas .dt time { white-space:nowrap; } .etapas .dt { font-size:.78rem; color:var(--mut); line-height:1.25; } .etapas .atual .dt { color:var(--fg); }
   .etapas .bola { display:grid; place-items:center; font-size:.7rem; font-weight:800; line-height:1; color:var(--pri-fg); }
   .etapas li:last-child .bola:not(:empty) { width:1.4rem; height:1.4rem; margin-top:-.15rem; font-size:.85rem; }
   @media (max-width: 34rem) { .etapas li { font-size:.74rem; } }
+  @media (max-width: 24rem) { .etapas li { font-size:.68rem; padding:0; } .etapas .dt { font-size:.68rem; } }
   .acoes { margin:.2rem 0 1rem; } .acoes button { font:inherit; min-height:44px; padding:.4rem .9rem; background:var(--card); color:var(--fg); border:1px solid var(--ctl); border-radius:10px; cursor:pointer; } .acoes button:hover { border-color:var(--pri); }
   @media print { .acoes { display:none !important; } }
   .ficha { display:grid; grid-template-columns: max-content 1fr; gap:.5rem 1.6rem; margin:1.2rem 0; padding:1rem 1.2rem; background:var(--card); border:1px solid var(--bd); border-radius:12px; }
