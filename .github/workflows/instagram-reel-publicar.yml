@@ -2,7 +2,7 @@ name: instagram-reel-publicar
 # Publica os Reels que o responsável aprovou com OK no Telegram. Sem OK nunca publica (nem por tolerância). Idempotente pela legenda.
 on:
   schedule:
-    - cron: "7,27,47 * * * *"
+    - cron: "47 21 * * *" # rede de segurança diária; o Worker dispara quando há Reel aprovado
   workflow_dispatch:
 permissions:
   contents: read

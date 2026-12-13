@@ -3,7 +3,7 @@ name: vigia-geral
 # Alerta único: issue "Vigia: ..." (o GitHub envia email ao criar e a cada problema novo; fecha-se sozinha). Ver docs/vigia-tarefas-planeadas.md.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
