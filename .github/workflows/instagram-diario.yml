@@ -41,7 +41,7 @@ jobs:
       ok: ${{ steps.h.outputs.ok }}
       hora: ${{ steps.h.outputs.hora }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: h
         run: |
           H=$(TZ=Europe/Lisbon date +%H); D=$(TZ=Europe/Lisbon date +%d); H=$((10#$H))
@@ -63,13 +63,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       SITE: https://pulsoaberto.pt
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund --workspace=@pulso/instagram --workspace=@pulso/ingest --workspace=@pulso/aprovacao --include-workspace-root=false
       - name: Cache do Chromium do Playwright
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
@@ -94,7 +94,7 @@ jobs:
           MES: ${{ inputs.mes }}
       - name: Guardar pacote (revisão)
         if: steps.ronda.outputs.pacote != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pacote-instagram
           path: ${{ steps.ronda.outputs.pacote }}

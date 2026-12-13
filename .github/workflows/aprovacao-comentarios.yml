@@ -16,7 +16,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       APROVACAO_API_KEY: ${{ secrets.APROVACAO_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: node jobs/aprovacao/comentarios.mjs
       - name: Avisar falha (issue)
         if: failure()

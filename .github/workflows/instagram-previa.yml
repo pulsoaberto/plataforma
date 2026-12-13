@@ -42,7 +42,7 @@ jobs:
       ok: ${{ steps.h.outputs.ok }}
       hora: ${{ steps.h.outputs.hora }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: h
         run: |
           H=$(TZ=Europe/Lisbon date +%H); D=$(TZ=Europe/Lisbon date +%d); H=$((10#$H))
@@ -66,11 +66,11 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       APROVACAO_API_KEY: ${{ secrets.APROVACAO_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Aprovação ativa?
         id: cfg
         run: echo "ativo=$(python3 -c 'import json;print(str(json.load(open("jobs/aprovacao/config.json"))["ativo"]).lower())')" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
         with: { node-version: 22, cache: npm }
       - if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
@@ -78,7 +78,7 @@ jobs:
       - name: Cache do Chromium do Playwright
         if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}

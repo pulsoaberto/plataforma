@@ -17,6 +17,6 @@ jobs:
       IG_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       IG_USER: "17841463798129940"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Publicar carrossel
         run: python3 .github/scripts/publish_carousel.py "${{ inputs.pacote }}"
