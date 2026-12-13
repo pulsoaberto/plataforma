@@ -74,9 +74,9 @@ addEventListener('pageswap',function(e){if(e.viewTransition&&e.activation&&e.act
     header.site { border-bottom:1px solid rgba(255,255,255,.12); background:#0c2a2e; color:#e9f1f2; }
     header.site img.logo-claro { display:none !important; } header.site img.logo-escuro { display:block !important; }
     header.site a:focus-visible, header.site button:focus-visible { outline-color:#7fd6dc; }
-    header.site a.ig { border-color:rgba(255,255,255,.5); color:#fff; } header.site a.ig:hover { border-color:#7fd6dc; color:#7fd6dc; }
+    header.site a.ig { color:#fff; } header.site a.ig::before { border-color:rgba(255,255,255,.5); } header.site a.ig:hover { color:#7fd6dc; } header.site a.ig:hover::before { border-color:#7fd6dc; }
     @media (min-width: 56rem) { header.site { position:sticky; top:0; z-index:15; } }
-    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { @media (min-width: 56rem) { header.site { background:rgba(12,42,46,.84); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); } } }
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { @media (min-width: 56rem) { header.site { background:rgba(12,42,46,.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); } } }
     /* transição suave entre páginas (navegadores que a suportam; os outros ignoram). O aviso e o cabeçalho ficam parados e só o resto faz um esbatimento curto. Desligada com «reduzir movimento». */
     @media (prefers-reduced-motion: no-preference) {
       @view-transition { navigation: auto; }
@@ -86,8 +86,9 @@ addEventListener('pageswap',function(e){if(e.viewTransition&&e.activation&&e.act
     header.site .wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding-top:12px; padding-bottom:0; }
     img.logo { display:block; width:auto; height:40px; } img.logo-escuro { display:none; } header.site a.marca { display:block; line-height:0; height:40px; }
     .topo { display:flex; align-items:center; gap:12px; height:40px; order:2; }
-    a.ig { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:8px; height:32px; min-width:32px; padding:0; border:1px solid var(--ctl); border-radius:999px; color:var(--fg); text-decoration:none; font-size:.85rem; line-height:1; white-space:nowrap; }
-    a.ig svg { width:18px; height:18px; display:block; } a.ig:hover { border-color:var(--pri); color:var(--pri); }
+    a.ig { position:relative; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-6px; padding:0; border:0; border-radius:999px; color:var(--fg); text-decoration:none; font-size:.85rem; line-height:1; white-space:nowrap; } /* alvo de toque real de 44 px; o círculo visível (32 px) é o ::before e a margem negativa mantém o espaçamento */
+    a.ig::before { content:""; position:absolute; inset:6px; border:1px solid var(--ctl); border-radius:999px; }
+    a.ig svg { width:18px; height:18px; display:block; } a.ig:hover { color:var(--pri); } a.ig:hover::before { border-color:var(--pri); }
 
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img.logo-claro { display:none; } :root:not([data-theme="light"]) img.logo-escuro { display:block; } }
     :root[data-theme="dark"] img.logo-claro { display:none; } :root[data-theme="dark"] img.logo-escuro { display:block; }
@@ -95,7 +96,6 @@ addEventListener('pageswap',function(e){if(e.viewTransition&&e.activation&&e.act
     @media (prefers-color-scheme: dark) { .previa { color:#1b1200; } }
     .aviso-topo { background:#0a2024; border-bottom:1px solid rgba(255,255,255,.1); text-align:center; padding:.35rem 1rem; line-height:1.3; font-size:.88rem; color:#b9d2d4; } .aviso-topo a { color:#7fd6dc; } .aviso-topo strong { color:#fff; }
     .aviso-bloco { border-left:4px solid var(--pri); }
-    a.ig::after { content:""; position:absolute; inset:-6px; }
     /* candeeiro de teto: o fio acende e apaga (tema claro = aceso). O botão é um interruptor acessível; o desenho é decorativo. */
     button.tema { position:relative; width:44px; height:44px; min-height:44px; padding:0; border:0; border-radius:50%; background:transparent; }
     button.tema:hover { border-color:transparent; }

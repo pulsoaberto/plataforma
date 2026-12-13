@@ -267,6 +267,11 @@
       "versao": "0.53",
       "data": "2026-12-12",
       "resumo": "Brilho do lugar destacado no hemiciclo mais subtil: passa a ser um halo radial suave que desvanece até transparente, sem o recorte retangular visível que tinha antes."
+    },
+    {
+      "versao": "0.54",
+      "data": "2026-12-12",
+      "resumo": "Três acertos da auditoria de design: na página de uma proposta, em telemóvel, as datas e os nomes das etapas do percurso já não se partem a meio; o cabeçalho tem um fundo mais uniforme nas páginas claras; e o botão do Instagram e as siglas dos partidos passam a ter uma área de toque de 44 px."
     }
   ],
   "textos": {
