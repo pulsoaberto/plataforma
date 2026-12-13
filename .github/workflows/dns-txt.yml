@@ -19,9 +19,11 @@ on:
         default: TXT
 permissions:
   contents: read
+concurrency: { group: dns-txt, cancel-in-progress: false }
 jobs:
   txt:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       DOMINIO: ${{ inputs.dominio }}

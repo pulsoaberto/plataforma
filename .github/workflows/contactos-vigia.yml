@@ -7,9 +7,11 @@ on:
 permissions:
   contents: read
   issues: write
+concurrency: { group: contactos-vigia, cancel-in-progress: true }
 jobs:
   vigia:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       GH_TOKEN: ${{ github.token }}

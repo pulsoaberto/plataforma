@@ -11,6 +11,7 @@ concurrency: contactos-enviar
 jobs:
   enviar:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

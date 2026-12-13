@@ -15,6 +15,7 @@ concurrency: { group: instagram-reel-aprovacao, cancel-in-progress: false }
 jobs:
   gerar:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       APROVACAO_API_KEY: ${{ secrets.APROVACAO_API_KEY }}

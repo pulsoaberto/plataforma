@@ -42,8 +42,8 @@ jobs:
             jq -e '.labels[]|select(.name=="automerge")' <<<"$J" >/dev/null || { echo "#$N: sem etiqueta automerge"; continue; }
             [ "$(jq -r .head.repo.full_name <<<"$J")" = "$R" ] || { echo "#$N: de fork, ignorada"; continue; }
             SHA=$(jq -r .head.sha <<<"$J")
-            OK=$(gh api "repos/$R/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[]|select(.name=="test")]|length>0 and all(.status=="completed" and .conclusion=="success")')
-            [ "$OK" = true ] || { echo "#$N: CI (test) ainda não verde em $SHA"; continue; }
+            OK=$(gh api "repos/$R/commits/$SHA/check-runs?per_page=100" --jq '([.check_runs[]|select(.name=="test")]|length>0 and all(.status=="completed" and .conclusion=="success")) and ([.check_runs[]|select(.name=="layout")]|all(.status=="completed" and (.conclusion=="success" or .conclusion=="skipped")))')
+            [ "$OK" = true ] || { echo "#$N: CI (test/layout) ainda não verde em $SHA"; continue; }
             gh api -X PUT "repos/$R/pulls/$N/merge" -f merge_method=squash -f sha="$SHA" --jq .message
             gh workflow run site.yml --repo "$R" --ref main || echo "aviso: não consegui disparar o site"
           done

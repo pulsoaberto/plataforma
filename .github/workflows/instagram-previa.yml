@@ -37,6 +37,7 @@ concurrency:
 jobs:
   hora:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       ok: ${{ steps.h.outputs.ok }}
       hora: ${{ steps.h.outputs.hora }}
@@ -56,6 +57,7 @@ jobs:
     needs: hora
     if: needs.hora.outputs.ok == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       IG_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       IG_USER: "17841463798129940"
@@ -72,9 +74,17 @@ jobs:
         if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
         with: { node-version: 22, cache: npm }
       - if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
-        run: npm ci --no-audit --no-fund
-      - if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
-        run: npx playwright install --with-deps chromium
+        run: npm ci --no-audit --no-fund --workspace=@pulso/instagram --workspace=@pulso/ingest --workspace=@pulso/aprovacao --include-workspace-root=false
+      - name: Cache do Chromium do Playwright
+        if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Instalar Chromium do Playwright
+        if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == '' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell --with-deps chromium
       - name: Dados da AR
         if: steps.cfg.outputs.ativo == 'true' && inputs.pacote_teste == ''
         run: node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados"
