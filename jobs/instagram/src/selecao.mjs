@@ -27,6 +27,12 @@ export function elegivelIndividual(i) {
 export const SEM_ESTADO_IDS = ['315160', '315660', '315171'];
 export const semCartaoEstado = (i) => SEM_ESTADO_IDS.includes(String(i.id)) || /veto|reaprecia/i.test(i.fase_atual ?? '');
 
+/** Prioridade das leis por publicar (regra pública e objetiva, sem juízo de relevância): aprovadas em votação final global primeiro, depois rejeitadas; em cada grupo, a votação mais recente primeiro; desempate por id. */
+export const porPrioridade = (a, b) => (b.decisao === 'aprovada') - (a.decisao === 'aprovada') || b.votacao.data.localeCompare(a.votacao.data) || String(a.id).localeCompare(String(b.id));
+
+/** A lei já teve post individual (a legenda traz sempre «<rótulo>. Resultado da …»). */
+export const temPostProprio = (i, postsIG) => postsIG.some((p) => (p.caption ?? '').includes(`${rotuloIni(i)}. Resultado da`));
+
 /**
  * @param {{itens:object[], hoje:string, postsIG:{timestamp:string, caption:string}[], publicadosIds?:Set<string>, config:object}} a
  * @returns {{acao:'individual'|'resumo'|'nada', item?:object, semana?:object, motivo:string}}
@@ -60,14 +66,14 @@ export function planear({ itens, hoje, postsIG, publicadosIds = new Set(), confi
   const diaResumo = 5;
   if (dow === diaResumo && !daSemana.some((p) => /^Resumo da semana/.test(p.caption))) {
     const decididas = itens.filter((i) => ['aprovada', 'rejeitada'].includes(i.decisao) && i.decisao_data && i.decisao_data >= seg && i.decisao_data <= hoje);
-    if (decididas.length) return { acao: 'resumo', semana: { inicio: seg, fim: hoje, itens: decididas }, motivo: `resumo semanal (${decididas.length} decisões)` };
+    if (decididas.length) return { acao: 'resumo', semana: { inicio: seg, fim: hoje, itens: decididas, comPost: new Set(decididas.filter((i) => publicadosIds.has(String(i.id)) || temPostProprio(i, postsIG)).map((i) => String(i.id))) }, motivo: `resumo semanal (${decididas.length} decisões)` };
     return { acao: 'nada', motivo: 'sem decisões esta semana: não há resumo' };
   }
   if (dow > 4) return { acao: 'nada', motivo: 'fim de semana: só resumo semanal ou conteúdo agendado' };
   if (daSemana.filter((p) => / Resultado da /.test(p.caption)).length >= config.max_leis_por_semana) return { acao: 'nada', motivo: `limite de ${config.max_leis_por_semana} leis por semana atingido` };
-  const jaFeito = (i) => publicadosIds.has(String(i.id)) || posts.some((p) => p.caption.includes(`${rotuloIni(i)}. Resultado da`));
+  const jaFeito = (i) => publicadosIds.has(String(i.id)) || temPostProprio(i, postsIG);
   const cands = itens.filter((i) => elegivelIndividual(i) && diasEntre(i.votacao.data, hoje) >= 0 && diasEntre(i.votacao.data, hoje) <= config.janela_individual_dias && !jaFeito(i))
-    .sort((a, b) => a.votacao.data.localeCompare(b.votacao.data) || String(a.id).localeCompare(String(b.id)));
+    .sort(porPrioridade);
   if (!cands.length) return { acao: 'nada', motivo: 'sem leis elegíveis por publicar' };
   return { acao: 'individual', item: cands[0], motivo: `${rotuloIni(cands[0])} (votada a ${cands[0].votacao.data}; ${cands.length} na fila)` };
 }
