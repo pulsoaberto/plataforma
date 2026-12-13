@@ -287,6 +287,11 @@
         "versao": "0.3",
         "data": "2026-11-29",
         "resumo": "Explica o texto oficial copiado na página de cada proposta (sem resumo nem inteligência artificial)."
+      },
+      {
+        "versao": "0.4",
+        "data": "2026-12-13",
+        "resumo": "Explica o critério das leis publicadas no Instagram: aprovadas primeiro, votação mais recente, até 7 dias, sem juízo sobre a importância de cada lei."
       }
     ],
     "metodologia-estatisticas": [
