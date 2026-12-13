@@ -5,9 +5,11 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,16 +23,22 @@ jobs:
   layout:
     # Mede o alinhamento do site (margens e transbordos) em várias larguras e nos dois temas.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - name: Instalar Playwright (só para este teste)
+      - run: npm ci --no-audit --no-fund --workspace=@pulso/web --workspace=@pulso/ingest --include-workspace-root=false
+      - name: Cache do Chromium do Playwright
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Instalar Chromium do Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: apps/web
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell --with-deps chromium
       - name: Construir o site com dados de exemplo e medir
         working-directory: apps/web
         run: |

@@ -3,9 +3,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: { group: ingest-frequencia, cancel-in-progress: false }
 jobs:
   frequencia:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

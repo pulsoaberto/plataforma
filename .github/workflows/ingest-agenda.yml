@@ -6,6 +6,7 @@ on:
       url: { description: "URL do ficheiro (vazio = descobrir na página de dados abertos)", required: false, default: "" }
 permissions:
   contents: read
+concurrency: { group: ingest-agenda, cancel-in-progress: false }
 jobs:
   explorar:
     runs-on: ubuntu-latest

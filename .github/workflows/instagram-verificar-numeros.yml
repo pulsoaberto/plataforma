@@ -11,9 +11,11 @@ on:
         default: ""
 permissions:
   contents: read
+concurrency: { group: instagram-verificar-numeros, cancel-in-progress: false }
 jobs:
   ver:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - run: |
           curl -fsS "https://pulsoaberto.pt/dados/estatisticas/${{ inputs.caminho }}.json" > x.json

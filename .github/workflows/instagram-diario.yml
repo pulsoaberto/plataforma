@@ -36,6 +36,7 @@ concurrency:
 jobs:
   hora:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       ok: ${{ steps.h.outputs.ok }}
       hora: ${{ steps.h.outputs.hora }}
@@ -55,6 +56,7 @@ jobs:
     needs: hora
     if: needs.hora.outputs.ok == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       IG_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       IG_USER: "17841463798129940"
@@ -64,8 +66,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --no-audit --no-fund --workspace=@pulso/instagram --workspace=@pulso/ingest --workspace=@pulso/aprovacao --include-workspace-root=false
+      - name: Cache do Chromium do Playwright
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Instalar Chromium do Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell --with-deps chromium
       - name: Dados da AR (circuit breaker incluído)
         run: node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados"
       - name: Decidir e gerar
@@ -147,6 +157,7 @@ jobs:
           git push origin HEAD:main
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Publicar carrossel (idempotente, verificado)
+        id: publicar
         if: steps.decidir.outputs.publicar == 'true' && steps.aprov.outputs.permitir == 'true'
         env:
           IMAGE_SHA: ${{ steps.commit.outputs.sha }}
@@ -155,19 +166,28 @@ jobs:
           PKG="${{ steps.ronda.outputs.pacote }}"
           IMG=$(ls "$PKG"/*.jpg | head -1)
           for i in $(seq 1 18); do c=$(curl -sS -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$IMAGE_SHA/$IMG"); [ "$c" = 200 ] && break; echo "imagem ainda não disponível ($c)"; sleep 10; done
-          python3 .github/scripts/publish_carousel.py "$PKG"
+          set -o pipefail
+          python3 .github/scripts/publish_carousel.py "$PKG" 2>&1 | tee "$RUNNER_TEMP/publicar.log"
       - name: Marcar como publicado (aprovação)
         if: steps.decidir.outputs.publicar == 'true' && steps.aprov.outputs.permitir == 'true'
         env:
           APROVACAO_API_KEY: ${{ secrets.APROVACAO_API_KEY }}
         run: node jobs/aprovacao/gate.mjs "${{ steps.ronda.outputs.pacote }}" --publicado
+      - name: Fechar alerta anterior após publicação confirmada
+        if: steps.publicar.outcome == 'success'
+        run: |
+          set -eu
+          for T in "Instagram: a ronda diária falhou" "Instagram: acesso à API bloqueado ou token inválido (precisa de ação do responsável)"; do
+            N=$(gh issue list --state open --search "\"$T\" in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$N" ]; then gh issue close "$N" --comment "Resolvido: publicação confirmada na execução $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (pacote ${{ steps.ronda.outputs.pacote }})."; fi
+          done
       - name: Avisar falha (issue)
         if: failure()
         run: |
           set -eu
-          ERRO=$(grep -a -h -m1 "^Error:" "$RUNNER_TEMP/diario.log" 2>/dev/null | cut -c1-300 || true)
+          ERRO=$(grep -a -h -m1 -E "^(ERRO|Error:|falha:|timeout|AssertionError)" "$RUNNER_TEMP/publicar.log" "$RUNNER_TEMP/diario.log" 2>/dev/null | cut -c1-500 || true)
           T="Instagram: a ronda diária falhou"
           case "$ERRO" in *"API access blocked"*|*"OAuthException"*|*"token"*) T="Instagram: acesso à API bloqueado ou token inválido (precisa de ação do responsável)";; esac
           N=$(gh issue list --state open --search "\"$T\" in:title" --json number --jq '.[0].number // empty')
-          B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Nada foi publicado, ou a publicação não foi confirmada: verificar a conta antes de repetir. Erro: ${ERRO:-n/d}"
+          B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Pacote: ${{ steps.ronda.outputs.pacote }}. Nada foi publicado, ou a publicação não foi confirmada: verificar a conta antes de repetir. Erro: ${ERRO:-n/d}"
           if [ -n "$N" ]; then gh issue comment "$N" --body "$B"; else gh issue create --title "$T" --body "$B"; fi

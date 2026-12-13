@@ -14,6 +14,7 @@ concurrency:
 jobs:
   construir-e-publicar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -21,9 +22,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - name: Testes
-        run: npm test
+      - run: npm ci --no-audit --no-fund --workspace=@pulso/web --workspace=@pulso/ingest --include-workspace-root=false
+      - name: Testes (web e ingestão)
+        run: npm test --workspace=@pulso/web --workspace=@pulso/ingest
       - name: Dados da AR (circuit breaker incluído)
         run: node --max-old-space-size=4096 jobs/ingest/build-data.mjs apps/web/src/data
       - name: Agenda do Plenário (tolerante a falhas, sem agenda o site mostra uma nota)

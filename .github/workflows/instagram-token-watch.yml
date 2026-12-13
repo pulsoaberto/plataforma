@@ -6,9 +6,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: { group: instagram-token-watch, cancel-in-progress: false }
 jobs:
   watch:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       IG_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       IG_USER: "17841463798129940"

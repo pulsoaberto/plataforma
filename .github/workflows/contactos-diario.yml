@@ -11,6 +11,7 @@ concurrency: contactos-enviar
 jobs:
   enviar:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -26,11 +27,11 @@ jobs:
       - name: Avisar no Telegram (só se saiu algum email)
         if: success() && steps.env.outputs.enviados != '0'
         run: node jobs/contactos/notificar.mjs "$RUNNER_TEMP/enviados-hoje.json" "${{ steps.env.outputs.enviados }}"
-      - name: Avisar (issue) se parou ou falhou
+      - name: Avisar (issue) se falhou
         if: failure()
         run: |
           set -eu
           T="Contactos: envio diário parado"
           N=$(gh issue list --state open --search "\"$T\" in:title" --json number --jq '.[0].number // empty')
-          B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Parou por devolução/queixa nos últimos 30 dias ou falha do Brevo. Não enviou nada."
+          B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Falha ao consultar/enviar pelo Brevo. Não confirmar envios sem verificar o histórico."
           if [ -n "$N" ]; then gh issue comment "$N" --body "$B"; else gh issue create --title "$T" --body "$B"; fi

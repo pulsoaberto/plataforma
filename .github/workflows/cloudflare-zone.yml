@@ -7,9 +7,11 @@ on:
         default: pulsoaberto.pt
 permissions:
   contents: read
+concurrency: { group: cloudflare-zone, cancel-in-progress: false }
 jobs:
   zona:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
