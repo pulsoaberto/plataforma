@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Exigir aprovação
         run: '[ "${{ inputs.aprovado_pelo_francisco }}" = "SIM" ] || { echo "::error::sem aprovação (escrever SIM)"; exit 1; }'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validar pacote
         run: python3 .github/scripts/publish_reel.py "${{ inputs.pacote }}" --validar
       - name: Publicar Reel

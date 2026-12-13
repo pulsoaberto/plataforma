@@ -22,8 +22,8 @@ jobs:
       APROVACAO_API_KEY: ${{ secrets.APROVACAO_API_KEY }}
       REENVIAR: ${{ inputs.reenviar }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: python3 .github/scripts/publish_reel.py "${{ inputs.pacote }}" --validar
       - run: node jobs/aprovacao/reel-previa.mjs "${{ inputs.pacote }}"

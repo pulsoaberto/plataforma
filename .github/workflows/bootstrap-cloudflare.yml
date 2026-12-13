@@ -23,7 +23,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify")
           echo "HTTP $code"; jq '{success, status: .result.status, errors}' /tmp/v.json
           [ "$(jq -r .success /tmp/v.json)" = "true" ] || exit 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Criar bases D1 (se não existirem)
