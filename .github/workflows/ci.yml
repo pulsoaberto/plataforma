@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund --workspace=@pulso/web --include-workspace-root=false
+      - run: npm ci --no-audit --no-fund --workspace=@pulso/web --workspace=@pulso/ingest --include-workspace-root=false
       - name: Cache do Chromium do Playwright
         id: playwright-cache
         uses: actions/cache@v4
