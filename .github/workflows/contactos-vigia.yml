@@ -26,5 +26,9 @@ jobs:
           set -eu
           T="Contactos: alerta nos envios do Brevo"
           N=$(gh issue list --state open --search "\"$T\" in:title" --json number --jq '.[0].number // empty')
-          B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Resumo dos últimos 7 dias: ${{ steps.v.outputs.resumo || 'a consulta falhou' }}. Parar novos envios até perceber a causa."
-          if [ -n "$N" ]; then gh issue comment "$N" --body "$B"; else gh issue create --title "$T" --body "$B"; fi
+          RESUMO="${{ steps.v.outputs.resumo || 'a consulta falhou' }}"
+          B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Resumo dos últimos 7 dias: $RESUMO. Parar novos envios até perceber a causa."
+          if [ -n "$N" ]; then
+            ULTIMO=$(gh issue view "$N" --json comments --jq '.comments[-1].body // ""')
+            case "$ULTIMO" in *"$RESUMO"*) echo "alerta igual ao anterior; sem novo comentário";; *) gh issue comment "$N" --body "$B";; esac
+          else gh issue create --title "$T" --body "$B"; fi

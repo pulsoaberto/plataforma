@@ -3,11 +3,14 @@ name: crescimento-semanal
 on:
   schedule:
     - cron: "41 8 * * 1"
+    - cron: "41 11 * * 1" # reserva: só corre se a ronda das 08:41 não tiver arrancado
     - cron: "41 8 * * 4"
+    - cron: "41 11 * * 4" # reserva
   workflow_dispatch:
 permissions:
   contents: read
   issues: write
+  actions: read
 concurrency: { group: crescimento-semanal, cancel-in-progress: false }
 jobs:
   relatorio:
@@ -24,12 +27,29 @@ jobs:
       APROVACAO_API_KEY: ${{ secrets.APROVACAO_API_KEY }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Evitar duplicado na ronda de reserva
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          CORRER=true
+          if [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%H)" -ge 11 ]; then
+            HOJE=$(date -u +%F)
+            N=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/crescimento-semanal.yml/runs?event=schedule&per_page=20" --jq "[.workflow_runs[]|select(.id != $GITHUB_RUN_ID and (.created_at|startswith(\"$HOJE\")) and (.conclusion == \"success\" or .status != \"completed\"))]|length")
+            if [ "$N" -gt 0 ]; then CORRER=false; echo "relatório de hoje já gerado; reserva dispensada"; fi
+          fi
+          echo "correr=$CORRER" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.correr == 'true'
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.correr == 'true'
         with: { node-version: 22 }
       - name: Gerar relatório
+        if: steps.gate.outputs.correr == 'true'
         run: node jobs/crescimento/relatorio.mjs
       - name: Comentar na issue fixa
+        if: steps.gate.outputs.correr == 'true'
         run: |
           set -eu
           T="Crescimento: relatório semanal"
@@ -39,6 +59,6 @@ jobs:
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" -F body=@"$RELATORIO_SAIDA" --jq .html_url
       - name: Resumo no Telegram
-        if: always()
+        if: always() && steps.gate.outputs.correr == 'true'
         continue-on-error: true
         run: node jobs/crescimento/telegram.mjs /tmp/resumo.txt
