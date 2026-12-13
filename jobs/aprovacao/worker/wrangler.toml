@@ -8,3 +8,6 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "APROVACAO"
 id = "__KV_ID__"
+
+[triggers]
+crons = ["*/15 * * * *"]

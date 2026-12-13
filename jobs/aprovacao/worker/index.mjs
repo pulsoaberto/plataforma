@@ -1,6 +1,6 @@
 // Cloudflare Worker: recebe os botões e as respostas de texto do Telegram e guarda a decisão por post (KV "APROVACAO").
 // Segredos (Worker): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (só este chat é aceite), WEBHOOK_SECRET, API_KEY (usada pelos workflows).
-import { idCurto, lerAdiamento, formatarLisboa } from '../src/estado.mjs';
+import { idCurto, lerAdiamento, formatarLisboa, decidir } from '../src/estado.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
 const igual = (a, b) => { // comparação em tempo constante
@@ -17,6 +17,44 @@ async function tg(env, metodo, corpo) {
 }
 const ESTADOS = { ok: ['ok', '✅ Aprovado'], cancel: ['cancelado', '🚫 Cancelado'] };
 
+/** Dispara um workflow GitHub só quando há trabalho. Sem GH_DISPATCH_TOKEN é um no-op seguro. */
+export async function dispararWorkflow(env, workflow, fetchImpl = fetch) {
+  if (!env.GH_DISPATCH_TOKEN) return false;
+  const repo = env.GITHUB_REPOSITORY ?? 'pulsoaberto/plataforma';
+  const r = await fetchImpl(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: 'application/vnd.github+json', 'content-type': 'application/json', 'user-agent': 'PulsoAberto-bot' },
+    body: JSON.stringify({ ref: 'main' }),
+  });
+  if (!r.ok) console.error(`github dispatch ${workflow} HTTP ${r.status}`); // nunca regista o token
+  return r.ok;
+}
+
+async function dispararComCooldown(env, workflow, agora = new Date()) {
+  const chave = `dispatch:${workflow}`;
+  const ultimo = Number(await env.APROVACAO.get(chave) ?? 0);
+  if (agora.getTime() - ultimo < 3600000) return false;
+  const ok = await dispararWorkflow(env, workflow);
+  if (ok) await env.APROVACAO.put(chave, String(agora.getTime()), { expirationTtl: 86400 });
+  return ok;
+}
+
+/** Cron do Worker (15 min): substitui polling frequente no GitHub Actions quando o token de dispatch está configurado. */
+export async function aoCron(env, agora = new Date()) {
+  if (!env.GH_DISPATCH_TOKEN) return { reel: false, comentarios: false };
+  let reel = false, comentarios = false;
+  for (const k of (await env.APROVACAO.list({ prefix: 'rec:' })).keys) {
+    const r = await get(env.APROVACAO, k.name); if (!r) continue;
+    if ((r.comentarios ?? []).some((c) => !c.processado)) comentarios = true;
+    const ehReel = r.tipo === 'reel' || r.exigir_ok === true;
+    if (ehReel && decidir({ ...r, exigir_ok: r.exigir_ok !== false }, agora, 60).acao === 'publicar') reel = true;
+  }
+  return {
+    reel: reel ? await dispararComCooldown(env, 'instagram-reel-publicar.yml', agora) : false,
+    comentarios: comentarios ? await dispararComCooldown(env, 'aprovacao-comentarios.yml', agora) : false,
+  };
+}
+
 export async function aoCallback(env, cq, agora = new Date()) {
   const [acao, id] = String(cq.data ?? '').split(':');
   const chat = cq.message?.chat?.id, msg = cq.message?.message_id;
@@ -30,6 +68,7 @@ export async function aoCallback(env, cq, agora = new Date()) {
     const [estado, txt] = ESTADOS[acao];
     await put(env.APROVACAO, `rec:${id}`, { ...rec, estado, decidido_em: agora.toISOString() });
     await env.APROVACAO.delete('espera');
+    if (estado === 'ok' && (rec.tipo === 'reel' || rec.exigir_ok === true)) await dispararWorkflow(env, 'instagram-reel-publicar.yml');
     await marcar(txt); return responder(txt);
   }
   if (acao === 'adiar' || acao === 'comentar') {
@@ -59,6 +98,7 @@ export async function aoTexto(env, m, agora = new Date()) {
   const coms = [...(rec.comentarios ?? []), { texto: texto.slice(0, 2000), em: agora.toISOString(), processado: false }];
   await put(env.APROVACAO, `rec:${espera.id}`, { ...rec, estado: 'comentado', bloqueio: true, comentarios: coms, decidido_em: agora.toISOString() });
   await env.APROVACAO.delete('espera');
+  await dispararWorkflow(env, 'aprovacao-comentarios.yml');
   return resp('💬 Comentário guardado. O post fica em espera até a correção estar resolvida; envio nova pré-visualização depois.');
 }
 
@@ -71,7 +111,7 @@ async function api(env, req, url) {
     if (!slug || !corpo.hora_prevista) return json({ erro: 'slug e hora_prevista obrigatórios' }, 400);
     const ex = await get(env.APROVACAO, `rec:${id}`);
     if (ex) return json({ existe: true, id, estado: ex.estado });
-    await put(env.APROVACAO, `rec:${id}`, { slug, id, estado: 'pendente', hora_prevista: corpo.hora_prevista, exigir_ok: corpo.exigir_ok === true, criado_em: new Date().toISOString(), comentarios: [] });
+    await put(env.APROVACAO, `rec:${id}`, { slug, id, estado: 'pendente', hora_prevista: corpo.hora_prevista, tipo: corpo.tipo === 'reel' ? 'reel' : 'post', exigir_ok: corpo.exigir_ok === true, criado_em: new Date().toISOString(), comentarios: [] });
     return json({ existe: false, id });
   }
   if (url.pathname === '/api/reabrir' && req.method === 'POST') { // depois de resolver um comentário: volta a pendente para nova prévia
@@ -94,6 +134,7 @@ async function api(env, req, url) {
 }
 
 export default {
+  async scheduled(_event, env) { await aoCron(env); },
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
