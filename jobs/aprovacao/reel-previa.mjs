@@ -14,7 +14,7 @@ const origem = path.join(pacote, 'origem.json');
 const automatico = existsSync(origem) && JSON.parse(readFileSync(origem, 'utf8')).post_aprovado === true;
 const horaPrevista = new Date(Date.now() + (automatico ? cfg.antecedencia_h * 3600000 : 0));
 const publicaApos = new Date(horaPrevista.getTime() + cfg.tolerancia_min * 60000);
-const reg = await worker(cfg, 'POST', '/api/registar', { slug, hora_prevista: horaPrevista.toISOString(), exigir_ok: !automatico });
+const reg = await worker(cfg, 'POST', '/api/registar', { slug, tipo: 'reel', hora_prevista: horaPrevista.toISOString(), exigir_ok: !automatico });
 if (reg.existe && process.env.REENVIAR !== 'true') { console.log(`prévia de ${slug} já enviada (estado: ${reg.estado}); não repete`); process.exit(0); }
 if (reg.existe) await worker(cfg, 'POST', '/api/reabrir', { slug });
 await enviarPreviaReel(pacote, cfg, { automatico, publicaApos });

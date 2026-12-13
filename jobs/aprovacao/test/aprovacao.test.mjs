@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { idCurto, lerAdiamento, lisboaParaUTC, decidir, horaPrevista } from '../src/estado.mjs';
-import worker, { aoCallback, aoTexto } from '../worker/index.mjs';
+import worker, { aoCallback, aoTexto, aoCron, dispararWorkflow } from '../worker/index.mjs';
 
 const U = (s) => new Date(s);
 
@@ -126,4 +126,23 @@ test('Reels derivados de posts já aprovados (exigir_ok=false): publicam após a
   assert.equal(decidir({ ...base, estado: 'cancelado' }, U('2026-12-11T21:01:00Z'), 60).acao, 'cancelar');
   assert.equal(decidir({ ...base, bloqueio: true }, U('2026-12-11T21:01:00Z'), 60).acao, 'esperar');
   assert.equal(decidir({ ...base, estado: 'publicado' }, U('2026-12-11T21:01:00Z'), 60).acao, 'esperar'); // não republica
+});
+
+test('Dispatch GitHub: sem token é no-op; com token chama só o workflow pedido', async () => {
+  assert.equal(await dispararWorkflow({}, 'instagram-reel-publicar.yml', async () => { throw new Error('não devia chamar'); }), false);
+  let pedido;
+  const ok = await dispararWorkflow({ GH_DISPATCH_TOKEN: 'segredo' }, 'aprovacao-comentarios.yml', async (u, o) => { pedido = { u, o }; return new Response(null, { status: 204 }); });
+  assert.equal(ok, true);
+  assert.match(pedido.u, /aprovacao-comentarios\.yml\/dispatches$/);
+  assert.equal(JSON.parse(pedido.o.body).ref, 'main');
+});
+test('Cron do Worker: dispara Reel aprovado e comentários por processar, com cooldown', async () => {
+  const env = { ...amb(), GH_DISPATCH_TOKEN: 'segredo' };
+  await api(env, 'POST', '/api/registar', { slug: 'reel-x', tipo: 'reel', hora_prevista: '2026-12-13T10:00:00.000Z', exigir_ok: true });
+  await aoCallback(env, { id: 'c', data: `ok:${idCurto('reel-x')}`, message: { chat: { id: 42 }, message_id: 7 } });
+  chamadas.length = 0;
+  const r1 = await aoCron(env, U('2026-12-13T12:00:00Z'));
+  assert.equal(r1.reel, true);
+  const r2 = await aoCron(env, U('2026-12-13T12:15:00Z'));
+  assert.equal(r2.reel, false); // cooldown de 1 h
 });
