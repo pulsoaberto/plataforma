@@ -3,9 +3,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: { group: instagram-check, cancel-in-progress: false }
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       IG_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
     steps:
