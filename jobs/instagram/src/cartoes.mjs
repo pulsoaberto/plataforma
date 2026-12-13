@@ -166,17 +166,23 @@ export function carrosselResumo(semana, { consultadoEm, tema = 'escuro' }) {
   const cT = cont(todas), cL = cont(leis), cO = cont(outras);
   const [, m1, d1] = semana.inicio.split('-').map(Number); const [, m2, d2] = semana.fim.split('-').map(Number);
   const periodo = m1 === m2 ? `${d1} a ${d2} de ${MESES[m2 - 1]}` : `${diaMes(semana.inicio)} a ${diaMes(semana.fim)}`;
-  const MAX = 7; const mostradas = leis.slice(0, MAX);
+  // Registo completo da semana: até 6 leis por slide e no máx. 2 slides de leis (carrossel ≤ 10); o que passar disso fica no site.
+  const POR_SLIDE = 6, MAX = POR_SLIDE * 2; const mostradas = leis.slice(0, MAX); const comPost = semana.comPost ?? new Set();
+  const grupos = []; for (let k = 0; k < mostradas.length; k += POR_SLIDE) grupos.push(mostradas.slice(k, k + POR_SLIDE));
+  if (!grupos.length) grupos.push([]);
+  const total = 1 + grupos.length + 1;
+  const linha = (i) => `<div class="li"><div><small>${esc(rotuloIni(i))}${comPost.has(String(i.id)) ? ' · com post próprio' : ''}</small><span class="t">${esc(i.titulo)}</span></div><span class="pill ${i.decisao === 'aprovada' ? 'pf' : 'pc'}">${i.decisao === 'aprovada' ? 'Aprovada' : 'Rejeitada'}</span></div>`;
+  const slidesLeis = grupos.map((g, k) => `<div class="pad" style="justify-content:flex-start;padding-top:96px"><div class="kicker">Leis decididas · ${ap(cL.a)}, ${rj(cL.r)}${grupos.length > 1 ? ` (${k + 1}/${grupos.length})` : ''}</div>
+       ${g.length ? `<div class="lista">${g.map(linha).join('')}</div>` : '<div class="meta">Nesta semana não foram decididas leis.</div>'}
+       ${k === grupos.length - 1 && leis.length > MAX ? `<div class="src">E mais ${leis.length - MAX} no site.</div>` : ''}</div>${rodape(2 + k, total)}`);
   const slides = [
     `<div class="pad" style="align-items:flex-start">${etiqueta('resumo', `Resumo da semana · ${periodo}`)}<div class="tt">O que a Assembleia da República decidiu esta semana</div>
        <div style="margin-top:60px"><span class="big">${todas.length}</span><span style="font-size:40px;color:var(--mute);margin-left:20px">${todas.length === 1 ? 'iniciativa decidida' : 'iniciativas decididas'}</span></div>
-       <div style="display:flex;gap:14px;margin-top:34px"><span class="pill pf" style="font-size:34px">${ap(cT.a)}</span><span class="pill pc" style="font-size:34px">${rj(cT.r)}</span></div></div>${rodape(1, 3)}`,
-    `<div class="pad" style="justify-content:flex-start;padding-top:96px"><div class="kicker">Leis decididas · ${ap(cL.a)}, ${rj(cL.r)}</div>
-       ${leis.length ? `<div class="lista">${mostradas.map((i) => `<div class="li"><div><small>${esc(rotuloIni(i))}</small><span class="t">${esc(i.titulo)}</span></div><span class="pill ${i.decisao === 'aprovada' ? 'pf' : 'pc'}">${i.decisao === 'aprovada' ? 'Aprovada' : 'Rejeitada'}</span></div>`).join('')}</div>` : '<div class="meta">Nesta semana não foram decididas leis.</div>'}
-       ${leis.length > MAX ? `<div class="src">E mais ${leis.length - MAX} no site.</div>` : ''}</div>${rodape(2, 3)}`,
+       <div style="display:flex;gap:14px;margin-top:34px"><span class="pill pf" style="font-size:34px">${ap(cT.a)}</span><span class="pill pc" style="font-size:34px">${rj(cT.r)}</span></div></div>${rodape(1, total)}`,
+    ...slidesLeis,
     `<div class="pad" style="justify-content:flex-start;padding-top:110px"><div class="kicker">Resoluções e outras iniciativas</div><div class="kv">
        <div><b>Decididas</b><span>${outras.length} (${ap(cO.a)}, ${rj(cO.r)})</span></div></div>
-       <div class="src">Contagem de iniciativas com decisão registada na semana, com base nos dados abertos da Assembleia da República obtidos a ${esc(dataPt(consultadoEm))}. O Pulso Aberto não tem ligação oficial à Assembleia da República.</div><div style="margin-top:40px">${institucional()}</div></div>${rodape(3, 3)}`,
+       <div class="src">Contagem de iniciativas com decisão registada na semana, com base nos dados abertos da Assembleia da República obtidos a ${esc(dataPt(consultadoEm))}. O Pulso Aberto não tem ligação oficial à Assembleia da República.</div><div style="margin-top:40px">${institucional()}</div></div>${rodape(total, total)}`,
   ];
   const legenda = `Resumo da semana (${periodo}): a Assembleia da República decidiu ${iniN(todas.length)}: ${ap(cT.a)} e ${rj(cT.r)}. Leis: ${ap(cL.a)} e ${rj(cL.r)}. Resoluções e outras: ${ap(cO.a)} e ${rj(cO.r)}.
 
@@ -186,10 +192,10 @@ Fonte: Assembleia da República (dados abertos). O Pulso Aberto não tem ligaç�
 `;
   const alt = [
     `Resumo da semana, ${periodo}: a Assembleia da República decidiu ${iniN(todas.length)}: ${ap(cT.a)} e ${rj(cT.r)}.`,
-    leis.length ? `Leis decididas: ${mostradas.map((i) => `${rotuloIni(i)}, ${i.decisao}`).join('; ')}${leis.length > MAX ? `; e mais ${leis.length - MAX} no site` : ''}.` : 'Nesta semana não foram decididas leis.',
+    ...grupos.map((g, k) => g.length ? `Leis decididas${grupos.length > 1 ? ` (${k + 1} de ${grupos.length})` : ''}: ${g.map((i) => `${rotuloIni(i)}, ${i.decisao}${comPost.has(String(i.id)) ? ' (com post próprio)' : ''}`).join('; ')}${k === grupos.length - 1 && leis.length > MAX ? `; e mais ${leis.length - MAX} no site` : ''}.` : 'Nesta semana não foram decididas leis.'),
     `Resoluções e outras iniciativas decididas: ${outras.length}, ${ap(cO.a)} e ${rj(cO.r)}. Fonte: Assembleia da República.`,
   ];
-  return { slides, nomes: ['01-resumo', '02-leis', '03-resolucoes'], legenda, alt, slug: `${semana.fim}-resumo-semanal`, tema, meta: { tipo: 'resumo', serie: 'resumo', tema, semana: [semana.inicio, semana.fim], total: todas.length } };
+  return { slides, nomes: ['01-resumo', ...grupos.map((_, k) => `0${2 + k}-leis`), `0${total}-resolucoes`], legenda, alt, slug: `${semana.fim}-resumo-semanal`, tema, meta: { tipo: 'resumo', serie: 'resumo', tema, semana: [semana.inicio, semana.fim], total: todas.length } };
 }
 
 // ---------- "vai a votos" (agenda da AR; informa, não opina) ----------

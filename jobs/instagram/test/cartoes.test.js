@@ -80,3 +80,10 @@ test('resumo mensal reduzido (poucas votações): decisões + entradas, com a da
   assert.match(p.legenda, /Dados até 27 de novembro de 2026/); assert.match(p.legenda, /55 iniciativas/); assert.equal(p.alt.length, 4);
   assert.doesNotMatch(p.alt[0], /1 votações/);
 });
+
+test('resumo: muitas leis passam a 2 slides de leis, com marca de post próprio', () => {
+  const leis = Array.from({ length: 9 }, (_, k) => ({ ...lei, id: String(100 + k), numero: String(100 + k), decisao: 'rejeitada' }));
+  const r = carrosselResumo({ inicio: '2026-10-26', fim: '2026-10-30', itens: leis, comPost: new Set(['100']) }, { consultadoEm: '2026-11-29' });
+  assert.equal(r.slides.length, 4); assert.equal(r.alt.length, 4); assert.deepEqual(r.nomes, ['01-resumo', '02-leis', '03-leis', '04-resolucoes']);
+  assert.match(r.slides[1], /com post próprio/); assert.doesNotMatch(r.slides[2], /com post próprio/);
+});

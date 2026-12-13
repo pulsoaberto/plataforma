@@ -13,10 +13,10 @@ test('elegível: rejeitada ou final global aprovada; não a generalidade aprovad
   assert.equal(elegivelIndividual(lei(5, '2026-11-10', { votacao: { ...lei(5, 'x').votacao, parse_estado: 'incerto' } })), false);
 });
 
-test('ordem cronológica e janela de 14 dias', () => {
+test('mais recente primeiro e janela', () => {
   const itens = [lei(1, '2026-11-10'), lei(2, '2026-11-05'), lei(3, '2026-10-01')];
   const p = planear({ itens, hoje: '2026-11-11', postsIG: [], config: cfg }); // quarta
-  assert.equal(p.acao, 'individual'); assert.equal(p.item.id, '2'); // 3 está fora da janela
+  assert.equal(p.acao, 'individual'); assert.equal(p.item.id, '1'); // mais recente; 3 está fora da janela
 });
 
 test('1 por dia, limite semanal e não repete', () => {
@@ -79,4 +79,23 @@ test('agendado: post antigo com a mesma 1.ª linha, anterior a nao_antes_de, nã
   assert.equal(agendadoJaPublicado(a, [antigo, novo], a.primeira), true);
   assert.equal(postsDeAgendadosHoje([a], [antigo, novo], '2026-12-05'), 1);
   assert.equal(postsDeAgendadosHoje([a], [antigo], '2026-12-05'), 0);
+});
+
+test('prioridade: aprovadas primeiro, depois a mais recente; janela de 7 dias', () => {
+  const aprov = (id, data) => lei(id, data, { decisao: 'aprovada', votacao: { fase: 'Votação final global', data, resultado: 'Aprovado', parse_estado: 'ok', partidos: [] } });
+  const c7 = { ...cfg, janela_individual_dias: 7 };
+  const itens = [lei(1, '2026-12-11'), lei(2, '2026-12-08'), aprov(3, '2026-12-08'), lei(4, '2026-12-01')];
+  const p = planear({ itens, hoje: '2026-12-14', postsIG: [], config: c7 }); // segunda
+  assert.equal(p.item.id, '3'); // aprovada à frente, mesmo mais antiga
+  const feitas = [{ timestamp: '2026-12-14T19:00:00Z', caption: 'Projeto de Lei n.º 3/XVII. Resultado da votação' }];
+  assert.equal(planear({ itens, hoje: '2026-12-15', postsIG: feitas, config: c7 }).item.id, '1'); // depois a mais recente
+  const so = [lei(4, '2026-12-01')];
+  assert.equal(planear({ itens: so, hoje: '2026-12-14', postsIG: [], config: c7 }).acao, 'nada'); // 13 dias: fora da janela
+});
+
+test('resumo semanal marca as leis com post próprio', () => {
+  const itens = [lei(1, '2026-11-10'), lei(2, '2026-11-11')];
+  const postsIG = [{ timestamp: '2026-11-12T19:00:00Z', caption: 'Projeto de Lei n.º 1/XVII. Resultado da votação' }];
+  const p = planear({ itens, hoje: '2026-11-14', postsIG, config: cfg });
+  assert.equal(p.acao, 'resumo'); assert.deepEqual([...p.semana.comPost], ['1']);
 });

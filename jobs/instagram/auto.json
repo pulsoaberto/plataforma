@@ -8,5 +8,5 @@
   "vai_a_votos": true,
   "max_por_dia": 1,
   "max_leis_por_semana": 4,
-  "janela_individual_dias": 14
+  "janela_individual_dias": 7
 }
