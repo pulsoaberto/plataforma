@@ -22,6 +22,26 @@ def call(method, path, params=None):
         print(f"ERRO {e.code} em {method} {path}: {body.replace(TOKEN, '***')}", file=sys.stderr)
         sys.exit(1)
 
+def call_soft(method, path, params=None):
+    p = dict(params or {}); p["access_token"] = TOKEN
+    data = urllib.parse.urlencode(p).encode()
+    url = f"{B}/{path}"
+    req = urllib.request.Request(url if method == "POST" else url + "?" + data.decode(), data=data if method == "POST" else None, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        print(f"ERRO {e.code} em {method} {path}: {e.read().decode().replace(TOKEN, '***')}", file=sys.stderr)
+        return None
+
+def ja_publicado():
+    for _ in range(6):
+        for m in call("GET", f"{USER}/media", {"fields": "id,caption,permalink", "limit": "25"}).get("data", []):
+            if (m.get("caption") or "").strip() == caption:
+                return m
+        time.sleep(5)
+    return None
+
 imgs = sorted(glob.glob(os.path.join(PKG, "*.jpg")))
 caption = open(os.path.join(PKG, "legenda.txt"), encoding="utf-8").read().strip()
 alts = json.load(open(os.path.join(PKG, "alt.json"), encoding="utf-8"))
@@ -53,7 +73,12 @@ for cid in children: wait(cid)
 car = call("POST", f"{USER}/media", {"media_type": "CAROUSEL", "children": ",".join(children), "caption": caption})
 wait(car["id"])
 # não repetir media_publish em caso de erro: verificar primeiro
-pub = call("POST", f"{USER}/media_publish", {"creation_id": car["id"]})
+pub = call_soft("POST", f"{USER}/media_publish", {"creation_id": car["id"]})
+if pub is None:
+    m = ja_publicado()
+    if m:
+        print("JÁ PUBLICADO (confirmado após erro no media_publish):", m["permalink"]); sys.exit(0)
+    sys.exit(1)
 mid = pub["id"]; print("publicado:", mid)
 info = call("GET", mid, {"fields": "permalink,media_type,caption,timestamp,children{id,media_type}"})
 n = len(info.get("children", {}).get("data", []))

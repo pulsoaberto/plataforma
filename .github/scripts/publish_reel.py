@@ -35,6 +35,27 @@ def call(method, path, params=None):
         print(f"ERRO {e.code} em {method} {path}: {e.read().decode().replace(TOKEN, '***')}", file=sys.stderr)
         sys.exit(1)
 
+
+def call_soft(method, path, params=None):
+    p = dict(params or {}); p["access_token"] = TOKEN
+    data = urllib.parse.urlencode(p).encode()
+    url = f"{B}/{path}"
+    req = urllib.request.Request(url if method == "POST" else url + "?" + data.decode(), data=data if method == "POST" else None, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        print(f"ERRO {e.code} em {method} {path}: {e.read().decode().replace(TOKEN, '***')}", file=sys.stderr)
+        return None
+
+def ja_publicado():
+    for _ in range(6):
+        for m in call("GET", f"{USER}/media", {"fields": "id,caption,permalink", "limit": "25"}).get("data", []):
+            if (m.get("caption") or "").strip() == caption:
+                return m
+        time.sleep(5)
+    return None
+
 for m in call("GET", f"{USER}/media", {"fields": "id,caption,permalink", "limit": "25"}).get("data", []):
     if (m.get("caption") or "").strip() == caption:
         print("JÁ PUBLICADO:", m["permalink"]); sys.exit(0)
@@ -49,7 +70,12 @@ for _ in range(60):
     time.sleep(5)
 else:
     print("timeout à espera do vídeo"); sys.exit(1)
-pub = call("POST", f"{USER}/media_publish", {"creation_id": cid})
+pub = call_soft("POST", f"{USER}/media_publish", {"creation_id": cid})
+if pub is None:
+    m = ja_publicado()
+    if m:
+        print("JÁ PUBLICADO (confirmado após erro no media_publish):", m["permalink"]); sys.exit(0)
+    sys.exit(1)
 info = call("GET", pub["id"], {"fields": "permalink,media_type,caption"})
 print(json.dumps({"permalink": info["permalink"], "media_type": info["media_type"], "caption_igual": info.get("caption", "").strip() == caption}, ensure_ascii=False))
 assert info.get("caption", "").strip() == caption, "publicação diferente do pacote"
