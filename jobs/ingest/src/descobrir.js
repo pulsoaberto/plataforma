@@ -31,16 +31,22 @@ export async function paginaLegislatura(leg, fetchFn = fetch) {
 /** @param {string} leg numeral romano, ex. 'XVII' */
 export async function descobrirUrl(leg, fetchFn = fetch) {
   const r1 = await fetchFn(START, { headers: { 'user-agent': UA } });
+  let url2;
+  if (!r1.ok && PAGINAS_CONHECIDAS[leg]) {
+    // A AR bloqueia por vezes a página inicial (403 ao runner) mas serve a página da legislatura: tenta a ligação conhecida.
+    console.warn(`aviso: pagina inicial HTTP ${r1.status}; a usar ligacao conhecida da legislatura`);
+    url2 = new URL(PAGINAS_CONHECIDAS[leg], START).toString();
+  } else {
   if (!r1.ok) throw new Error(`pagina inicial HTTP ${r1.status}`);
   const h1 = await r1.text();
   const m1 = h1.match(new RegExp(`<a[^>]+href="([^"]+)"[^>]*>\\s*(?:<[^>]+>\\s*)*${leg}\\s+Legislatura`, 'i'));
-  let url2;
   if (m1) url2 = new URL(decode(m1[1]), START).toString();
   else if (PAGINAS_CONHECIDAS[leg]) {
     // A AR serve por vezes a página inicial sem a lista de legislaturas: usa a última ligação conhecida.
     console.warn(`aviso: ligacao "${leg} Legislatura" ausente (${diagnostico(r1, h1)}); a usar ligacao conhecida`);
     url2 = new URL(PAGINAS_CONHECIDAS[leg], START).toString();
   } else throw new EstruturaAlterada(`ligacao "${leg} Legislatura" nao encontrada (${diagnostico(r1, h1)})`);
+  }
   const r2 = await fetchFn(url2, { headers: { 'user-agent': UA } });
   if (!r2.ok) throw new Error(`pagina legislatura HTTP ${r2.status}`);
   const h2 = await r2.text();

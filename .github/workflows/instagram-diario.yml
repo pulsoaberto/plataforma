@@ -77,7 +77,10 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --only-shell --with-deps chromium
       - name: Dados da AR (circuit breaker incluído)
-        run: node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados"
+        shell: bash
+        run: |
+          set -o pipefail
+          node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados" 2>&1 | tee "$RUNNER_TEMP/ingest.log"
       - name: Decidir e gerar
         id: ronda
         shell: bash
@@ -185,9 +188,14 @@ jobs:
         if: failure()
         run: |
           set -eu
-          ERRO=$(grep -a -h -m1 -E "^(ERRO|Error:|falha:|timeout|AssertionError)" "$RUNNER_TEMP/publicar.log" "$RUNNER_TEMP/diario.log" 2>/dev/null | cut -c1-500 || true)
+          ERRO=$(grep -a -h -m1 -E "^(ERRO|Error:|falha:|timeout|AssertionError|tentativa 4/4)" "$RUNNER_TEMP/publicar.log" "$RUNNER_TEMP/diario.log" "$RUNNER_TEMP/ingest.log" 2>/dev/null | cut -c1-500 || true)
           T="Instagram: a ronda diária falhou"
           case "$ERRO" in *"API access blocked"*|*"OAuthException"*|*"token"*) T="Instagram: acesso à API bloqueado ou token inválido (precisa de ação do responsável)";; esac
           N=$(gh issue list --state open --search "\"$T\" in:title" --json number --jq '.[0].number // empty')
           B="Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Pacote: ${{ steps.ronda.outputs.pacote }}. Nada foi publicado, ou a publicação não foi confirmada: verificar a conta antes de repetir. Erro: ${ERRO:-n/d}"
-          if [ -n "$N" ]; then gh issue comment "$N" --body "$B"; else gh issue create --title "$T" --body "$B"; fi
+          if [ -n "$N" ]; then
+            # Anti-spam: as rondas redundantes falham todas com a mesma causa; um comentário por dia chega (cada comentário = um email).
+            HOJE=$(TZ=Europe/Lisbon date +%F)
+            ULTIMO=$(gh issue view "$N" --json comments --jq '[.comments[].createdAt] | max // empty')
+            if [ -n "$ULTIMO" ] && [ "$(TZ=Europe/Lisbon date -d "$ULTIMO" +%F)" = "$HOJE" ]; then echo "alerta já registado hoje na issue #$N; sem novo comentário"; else gh issue comment "$N" --body "$B"; fi
+          else gh issue create --title "$T" --body "$B"; fi
