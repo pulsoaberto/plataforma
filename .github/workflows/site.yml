@@ -26,7 +26,15 @@ jobs:
       - name: Testes (web e ingestão)
         run: npm test --workspace=@pulso/web --workspace=@pulso/ingest
       - name: Dados da AR (circuit breaker incluído)
-        run: node --max-old-space-size=4096 jobs/ingest/build-data.mjs apps/web/src/data
+        run: |
+          node --max-old-space-size=4096 jobs/ingest/build-data.mjs apps/web/src/data
+          mkdir -p "$RUNNER_TEMP/dados-reserva"
+          cp apps/web/src/data/iniciativas.json apps/web/src/data/meta.json "$RUNNER_TEMP/dados-reserva/"
+      - name: Guardar dados bons na reserva (para o instagram-diario)
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/dados-reserva
+          key: dados-ar-reserva-${{ github.run_id }}
       - name: Agenda do Plenário (tolerante a falhas, sem agenda o site mostra uma nota)
         run: node jobs/ingest/build-agenda.mjs apps/web/src/data
       - name: Consistência das estatísticas (partição por meses, contenção por período, privacidade)
