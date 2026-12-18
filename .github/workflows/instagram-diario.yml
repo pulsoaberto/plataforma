@@ -76,11 +76,33 @@ jobs:
       - name: Instalar Chromium do Playwright
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --only-shell --with-deps chromium
-      - name: Dados da AR (circuit breaker incluído)
+      - name: Restaurar últimos dados bons da AR (reserva)
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/dados-reserva
+          key: dados-ar-reserva-${{ github.run_id }}
+          restore-keys: dados-ar-reserva-
+      - name: Dados da AR (circuit breaker incluído; reserva se a AR bloquear)
         shell: bash
         run: |
           set -o pipefail
-          node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados" 2>&1 | tee "$RUNNER_TEMP/ingest.log"
+          if node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados" 2>&1 | tee "$RUNNER_TEMP/ingest.log"; then
+            mkdir -p "$RUNNER_TEMP/dados-reserva"
+            cp "$RUNNER_TEMP/dados/iniciativas.json" "$RUNNER_TEMP/dados/meta.json" "$RUNNER_TEMP/dados-reserva/"
+            echo "dados_frescos=true" >> "$GITHUB_ENV"
+          elif [ -f "$RUNNER_TEMP/dados-reserva/iniciativas.json" ] && [ -f "$RUNNER_TEMP/dados-reserva/meta.json" ]; then
+            echo "::warning::AR indisponível; a usar últimos dados bons da reserva"
+            mkdir -p "$RUNNER_TEMP/dados"
+            cp "$RUNNER_TEMP/dados-reserva/iniciativas.json" "$RUNNER_TEMP/dados-reserva/meta.json" "$RUNNER_TEMP/dados/"
+          else
+            echo "AR indisponível e sem dados de reserva"; exit 1
+          fi
+      - name: Guardar dados bons na reserva
+        if: env.dados_frescos == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/dados-reserva
+          key: dados-ar-reserva-${{ github.run_id }}
       - name: Decidir e gerar
         id: ronda
         shell: bash
