@@ -83,5 +83,12 @@ if (!issue) {
   const antes = new Set((issue.body?.match(new RegExp(`<!-- ${MARCA} (.*?) -->`))?.[1] ?? '').split('|').filter(Boolean));
   const novos = problemas.filter((p) => !antes.has(p.chave));
   await gh(`/issues/${issue.number}`, { method: 'PATCH', body: { body: corpo } }); // edição não envia email
-  if (novos.length) await gh(`/issues/${issue.number}/comments`, { method: 'POST', body: { body: `Novo(s) problema(s):\n${novos.map((p) => `- ${p.texto}`).join('\n')}${execucao}` } });
+  if (novos.length) {
+    // Anti-spam: cada comentário = um email. No máximo um alerta por dia; o corpo da issue fica sempre atualizado.
+    const comentarios = await gh(`/issues/${issue.number}/comments?per_page=100`);
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(agora);
+    const jaHoje = comentarios.some((c) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date(c.created_at)) === hoje);
+    if (jaHoje) console.log('alerta da vigia já registado hoje; sem novo comentário');
+    else await gh(`/issues/${issue.number}/comments`, { method: 'POST', body: { body: `Novo(s) problema(s):\n${novos.map((p) => `- ${p.texto}`).join('\n')}${execucao}` } });
+  }
 }
