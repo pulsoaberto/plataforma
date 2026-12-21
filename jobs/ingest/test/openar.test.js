@@ -106,3 +106,11 @@ test('carregarOpenAR recusa detalhe sem eventos (completude)', async () => {
     /sem eventos/,
   );
 });
+
+test('carregarOpenAR aceita congelada só com opt-in permitirCongelada (backlog IG)', async () => {
+  const { dadosAte } = await carregarOpenAR('XVII', {
+    fetchFn: fetchFalso('2026-12-11T23:00:28.152Z'), pedidosPorMinuto: 60000,
+    agora: new Date('2026-12-21T12:00:00Z'), permitirCongelada: true,
+  });
+  assert.equal(dadosAte, '2026-12-11');
+});

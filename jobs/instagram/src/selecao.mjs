@@ -72,7 +72,13 @@ export function planear({ itens, hoje, postsIG, publicadosIds = new Set(), confi
   if (dow > 4) return { acao: 'nada', motivo: 'fim de semana: só resumo semanal ou conteúdo agendado' };
   if (daSemana.filter((p) => / Resultado da /.test(p.caption)).length >= config.max_leis_por_semana) return { acao: 'nada', motivo: `limite de ${config.max_leis_por_semana} leis por semana atingido` };
   const jaFeito = (i) => publicadosIds.has(String(i.id)) || temPostProprio(i, postsIG);
-  const cands = itens.filter((i) => elegivelIndividual(i) && diasEntre(i.votacao.data, hoje) >= 0 && diasEntre(i.votacao.data, hoje) <= config.janela_individual_dias && !jaFeito(i))
+  // Backlog com dados congelados (AR inacessível): a janela conta a partir da
+  // data dos dados (consultadoEm), não de hoje — leis decididas dentro da
+  // janela antes da congelação continuam publicáveis, com a data dos dados
+  // transparente no cartão. Sem congelação, comportamento idêntico ao anterior.
+  const atrasoDados = consultadoEm ? Math.min(30, Math.max(0, diasEntre(consultadoEm, hoje))) : 0; // teto 30d: backlog não vira arquivo infinito
+  const janela = config.janela_individual_dias + atrasoDados;
+  const cands = itens.filter((i) => elegivelIndividual(i) && diasEntre(i.votacao.data, hoje) >= 0 && diasEntre(i.votacao.data, hoje) <= janela && !jaFeito(i))
     .sort(porPrioridade);
   if (!cands.length) return { acao: 'nada', motivo: 'sem leis elegíveis por publicar' };
   return { acao: 'individual', item: cands[0], motivo: `${rotuloIni(cands[0])} (votada a ${cands[0].votacao.data}; ${cands.length} na fila)` };

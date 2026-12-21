@@ -72,6 +72,10 @@ export async function carregarOpenAR(leg, {
   pedidosPorMinuto = 90,
   concorrencia = 6,
   maxIdadeDias = Number(process.env.OPENAR_MAX_IDADE_DIAS ?? 3),
+  // Opt-in explícito (só ronda Instagram): aceita dados congelados para publicar
+  // backlog já decidido com data transparente. Site/resumos nunca definem isto,
+  // para não regredirem face aos últimos dados bons.
+  permitirCongelada = process.env.OPENAR_PERMITIR_CONGELADA === '1',
   agora = new Date(),
 } = {}) {
   const intervaloMs = 60000 / pedidosPorMinuto;
@@ -96,9 +100,10 @@ export async function carregarOpenAR(leg, {
 
   const dadosAte = resumo.map((i) => (i.updatedAt ?? '').slice(0, 10)).filter(Boolean).sort().pop() ?? null;
   const idadeDias = dadosAte ? (agora - Date.parse(dadosAte + 'T00:00:00Z')) / 864e5 : Infinity;
-  if (idadeDias > maxIdadeDias) {
+  if (idadeDias > maxIdadeDias && !permitirCongelada) {
     throw new Error(`openAR: dados congelados em ${dadosAte} (${idadeDias.toFixed(1)} dias > limite ${maxIdadeDias}); recusado para não regredir face aos últimos dados bons`);
   }
+  if (idadeDias > maxIdadeDias) console.warn(`aviso: openAR congelada em ${dadosAte} (${idadeDias.toFixed(1)} dias); aceite por OPENAR_PERMITIR_CONGELADA=1 (backlog com data transparente)`);
 
   // Detalhe de cada iniciativa (eventos/votações/autores/comissões).
   const detalhes = new Array(resumo.length);
