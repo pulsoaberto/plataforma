@@ -99,3 +99,14 @@ test('resumo semanal marca as leis com post próprio', () => {
   const p = planear({ itens, hoje: '2026-11-14', postsIG, config: cfg });
   assert.equal(p.acao, 'resumo'); assert.deepEqual([...p.semana.comPost], ['1']);
 });
+
+test('backlog com dados congelados: janela conta da data dos dados (teto 30d)', () => {
+  const itens = [lei(1, '2026-12-04')];
+  const base = { itens, postsIG: [], config: { ...cfg, janela_individual_dias: 7 } };
+  // Dados de 11/12, hoje 22/12: votação há 18 dias, mas dentro da janela à data dos dados.
+  assert.equal(planear({ ...base, hoje: '2026-12-22', consultadoEm: '2026-12-11' }).acao, 'individual');
+  // Sem congelação (dados de hoje), fora da janela: nada.
+  assert.equal(planear({ ...base, hoje: '2026-12-22', consultadoEm: '2026-12-22' }).acao, 'nada');
+  // Congelação >30d não estende mais: votação de 04/12 com dados de 11/12 já não sai em fevereiro.
+  assert.equal(planear({ ...base, hoje: '2027-02-15', consultadoEm: '2026-12-11' }).acao, 'nada');
+});
