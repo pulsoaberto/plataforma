@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LEGISLATURA_MVP, ordenarPartidos } from '@pulso/shared';
 import { descobrirUrl, UA } from './src/descobrir.js';
+import { carregarOpenAR } from './src/openar.js';
 import { normalizarIniciativa, PARTIDOS_CONHECIDOS } from './src/normalize.js';
 import { validarAntesDePublicar } from './src/validar.js';
 import { paraSite, paraIndice, URL_OFICIAL } from './src/export.js';
@@ -12,7 +13,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const SAIDA = process.argv[2] ?? 'apps/web/src/data';
 const leg = LEGISLATURA_MVP;
 // Download com repetições: o servidor da AR devolve por vezes uma página HTML em vez do JSON.
-let buf, todos;
+let buf, todos, fonteReserva = null; // dadosAte (AAAA-MM-DD) quando a fonte é a openAR
 for (let tentativa = 1; tentativa <= 4; tentativa++) {
   try {
     const url = await descobrirUrl(leg);
@@ -25,7 +26,17 @@ for (let tentativa = 1; tentativa <= 4; tentativa++) {
     break;
   } catch (e) {
     console.error(`tentativa ${tentativa}/4 falhou: ${e.message}`);
-    if (tentativa === 4) throw e;
+    if (tentativa === 4) {
+      // AR inacessível (ex.: 403 ao runner): fonte de reserva openAR, com
+      // guarda de frescura — recusa dados congelados para não regredir.
+      console.error(`AR inacessível (${e.message}); a tentar fonte de reserva openAR`);
+      const reserva = await carregarOpenAR(leg);
+      todos = reserva.iniciativas;
+      buf = Buffer.from(JSON.stringify(todos));
+      fonteReserva = reserva.dadosAte;
+      console.error(`openAR: ${todos.length} iniciativas, dados até ${fonteReserva}`);
+      break;
+    }
     await new Promise((r) => setTimeout(r, 45000 * tentativa));
   }
 }
@@ -62,7 +73,10 @@ writeFileSync(`${SAIDA}/iniciativas.json`, JSON.stringify(itens));
 writeFileSync(`${SAIDA}/indice.json`, JSON.stringify(itens.map(paraIndice)));
 writeFileSync(`${SAIDA}/meta.json`, JSON.stringify({
   legislatura: leg, total: itens.length, max_data_fase: maxDataFase,
-  consultado_em: descarregadoEm.slice(0, 10), descarregado_em: descarregadoEm, gerado_em: new Date().toISOString(),
+  // Na reserva, "consultado em" é a data dos dados, não a do download: nunca
+  // apresentar dados antigos como se fossem de hoje.
+  fonte: fonteReserva ? 'openar' : 'ar',
+  consultado_em: fonteReserva ?? descarregadoEm.slice(0, 10), descarregado_em: descarregadoEm, gerado_em: new Date().toISOString(),
   sha256: createHash('sha256').update(buf).digest('hex'), partidos: ordenarPartidos([...gps]),
 }, null, 1));
 // Estatísticas por grupo parlamentar (JSON/CSV estáticos; sem D1 nem Worker)
