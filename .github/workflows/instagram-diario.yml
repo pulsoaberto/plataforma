@@ -84,8 +84,6 @@ jobs:
           restore-keys: dados-ar-reserva-
       - name: Dados da AR (circuit breaker incluído; reserva se a AR bloquear)
         shell: bash
-        env:
-          OPENAR_PERMITIR_CONGELADA: "1"
         run: |
           set -o pipefail
           if node --max-old-space-size=4096 jobs/ingest/build-data.mjs "$RUNNER_TEMP/dados" 2>&1 | tee "$RUNNER_TEMP/ingest.log"; then
