@@ -11,5 +11,5 @@ const pasta = `assets/reels/${slug}`;
 console.log(`A converter assets/posts/${r.post} em ${pasta}`);
 if (process.argv.includes('--dry')) process.exit(0);
 const info = criarPacote(`assets/posts/${r.post}`, pasta);
-console.log(`Reel gerado: ${info.slides} slides, ${info.segundos.toFixed(1)} s`);
+console.log(`Reel gerado: ${info.slides} slides, ${info.segundos.toFixed(1)} s, hook: ${info.hook}`);
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `pacote=${pasta}\n`);
