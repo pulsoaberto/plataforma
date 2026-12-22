@@ -7,6 +7,15 @@ const PAGINAS_CONHECIDAS = {
   XVII: '/Cidadania/Paginas/DAIniciativas.aspx?t=57465a4a5353424d5a576470633278686448567959513d3d&Path=02d532a0-1048-4df4-8c96-9529d9e57f1b',
 };
 
+// URL direto do ficheiro oficial de dados abertos (app.parlamento.pt).
+// Provado 2026-12-22: www.parlamento.pt devolve 403 a IPs datacenter, mas o
+// ficheiro em app.parlamento.pt responde 200 com dados frescos (DataFase até
+// 2026-12-21). É a rota pública oficial do programa Dados Abertos, sem
+// contorno de WAF/CAPTCHA: só salta a página HTML de descoberta bloqueada.
+export const FICHEIROS_DIRETOS = {
+  XVII: 'https://app.parlamento.pt/webutils/docs/doc.txt?path=a6096663-0f35-4a80-8759-c22a11f40194&fich=IniciativasXVII_json.txt&Inline=true',
+};
+
 export class EstruturaAlterada extends Error {}
 
 /** Resumo curto da resposta (para diagnosticar bloqueios/páginas de manutenção sem expor dados). */
@@ -48,7 +57,13 @@ export async function descobrirUrl(leg, fetchFn = fetch) {
   } else throw new EstruturaAlterada(`ligacao "${leg} Legislatura" nao encontrada (${diagnostico(r1, h1)})`);
   }
   const r2 = await fetchFn(url2, { headers: { 'user-agent': UA } });
-  if (!r2.ok) throw new Error(`pagina legislatura HTTP ${r2.status}`);
+  if (!r2.ok) {
+    if (FICHEIROS_DIRETOS[leg]) {
+      console.warn(`aviso: pagina legislatura HTTP ${r2.status}; a usar ficheiro direto app.parlamento.pt`);
+      return FICHEIROS_DIRETOS[leg];
+    }
+    throw new Error(`pagina legislatura HTTP ${r2.status}`);
+  }
   const h2 = await r2.text();
   const m2 = h2.match(new RegExp(`href="([^"]*fich=Iniciativas${leg}_json[^"]*)"`, 'i'));
   if (!m2) throw new EstruturaAlterada(`href Iniciativas${leg}_json nao encontrado`);
