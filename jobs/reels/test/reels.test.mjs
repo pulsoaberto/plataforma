@@ -61,3 +61,11 @@ test('cores do hook invertem com o tema da capa (contraste alto nos dois temas)'
   assert.deepEqual(coresHook('0x0b1b24'), { fundo: '0xFFFFFF', texto: '0x0B1B24' });
   assert.deepEqual(coresHook('0xf4f1ea'), { fundo: '0x0B1B24', texto: '0xFFFFFF' });
 });
+
+test('idade conta da publicação, não da data da pasta (backlog não expira)', () => {
+  // Votação 01/11, publicado 10/12: a 12/12 tem 2 dias de publicado, não 41 da pasta.
+  const r = escolher({ posts: [{ nome: '2026-11-01-a', publicado_em: '2026-12-10' }], reels: [], agora: T('2026-12-12') });
+  assert.equal(r.post, '2026-11-01-a');
+  // Sem publicado_em, mantém comportamento antigo (data da pasta).
+  assert.match(escolher({ posts: [{ nome: '2026-11-01-a', publicado_em: null }], reels: [], agora: T('2026-12-12') }).motivo, /sem carrossel/);
+});

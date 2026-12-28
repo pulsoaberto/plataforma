@@ -109,6 +109,7 @@ saidaGH('acao', plano.acao); saidaGH('motivo', plano.motivo.replace(/\n/g, ' '))
 if (plano.acao === 'nada') { saidaGH('pacote', ''); process.exit(0); }
 const ctx = { consultadoEm: meta.consultado_em };
 const pacote = plano.acao === 'vaivotos' ? carrosselVaiAVotos(plano.dados, { ...ctx, tema: temaAlternado() }) : plano.acao === 'individual' ? carrosselLei(plano.item, ctx) : plano.acao === 'mensal' ? carrosselMensal(estMensal, ctx) : carrosselResumo(plano.semana, ctx);
+pacote.meta.publicado_em = hoje; // data de publicação (≠ data da votação na pasta): idade para Reel conta daqui
 const pasta = path.join(saida, pacote.slug);
 await escrever(pacote, pasta);
 console.log('Pacote:', pasta);
