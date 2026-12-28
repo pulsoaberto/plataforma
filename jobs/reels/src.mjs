@@ -13,13 +13,15 @@ const dataDe = (nome) => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(nome); return m
 
 /** Escolhe o carrossel a converter. posts/reels: nomes das pastas existentes. Devolve {post} ou {motivo}. Pura e determinística. */
 export function escolher({ posts, reels, agora, regras = REGRAS }) {
+  // Idade conta da publicação (meta.publicado_em), não da data da pasta (data da votação):
+  // backlog publicado tarde não expira para Reel só por a votação ser antiga.
   const feitos = new Set(reels.map((r) => r.replace(/^\d{4}-\d{2}-\d{2}-/, '')));
   const datasReels = reels.map(dataDe).filter(Boolean).sort((a, b) => b - a);
   if (datasReels[0] != null && agora - datasReels[0] < regras.min_dias_entre * DIA - 12 * 3600000) return { motivo: `último Reel há menos de ${regras.min_dias_entre} dias` };
   const semana = datasReels.filter((d) => agora - d < 7 * DIA).length;
   if (semana >= regras.max_por_semana) return { motivo: `já há ${semana} Reels nos últimos 7 dias` };
   const cand = posts
-    .map((p) => ({ p, d: dataDe(p) }))
+    .map((x) => typeof x === 'string' ? { p: x, d: dataDe(x) } : { p: x.nome, d: dataDe(x.publicado_em ?? x.nome) })
     .filter((x) => x.d != null && !feitos.has(x.p) && agora - x.d >= regras.idade_min_dias * DIA - 12 * 3600000 && agora - x.d <= regras.idade_max_dias * DIA)
     .sort((a, b) => b.d - a.d);
   if (!cand.length) return { motivo: 'sem carrossel recente por converter' };
